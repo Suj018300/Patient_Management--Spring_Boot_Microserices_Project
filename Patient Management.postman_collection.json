@@ -1,0 +1,70 @@
+{
+  "info": {
+    "_postman_id": "a22ef2a5-f79d-42f8-a697-fc2066f4a5b4",
+    "name": "Patient Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "50090329"
+  },
+  "item": [
+    {
+      "name": "Patient Service",
+      "item": [
+        {
+          "name": "New Request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"John Doe with kafka\",\n    \"email\": \"kafka_test_2@example.com\",\n    \"address\": \"123 main street22\",\n    \"dateOfBirth\": \"1995-09-09\"\n    // \"registeredDate\": \"2024-11-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:4004/api/patients",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4004",
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New Request",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:4004/api/patients",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "4004",
+              "path": [
+                "api",
+                "patients"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
