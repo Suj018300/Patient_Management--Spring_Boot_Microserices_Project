@@ -2,6 +2,8 @@ package com.example.auth_service.entities;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -27,6 +29,7 @@ public class RefreshToken {
 
     @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false,updatable = false)
+    @OnDelete(action= OnDeleteAction.CASCADE)
     private User user;
 
     @Column(updatable = false,nullable = false)

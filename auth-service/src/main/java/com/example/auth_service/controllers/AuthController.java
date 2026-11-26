@@ -105,32 +105,32 @@ public class AuthController {
 
     };
 
-//    @PostMapping("/validate")
-//    public ResponseEntity<String> validateToken(
-//            @RequestBody(required = true) AccessTokenRequest body
-//    ) {
-//
-//        String token = body.accessToken();
-//        log.info("Authorization header : {}", token);
-//        if (token != null) {
-//            try {
-//
-//                if (!jwtService.isAccessToken(token)) {
-//                    //message pass kar hai---
-//
-//                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token type");
-//                };
-//
-//                return ResponseEntity.ok().build();
-//
-//            } catch (ExpiredJwtException e) {
-//                throw new  BadCredentialsException("Token expired");
-//
-//            }
-//
-//        }
-//        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Access token is missing");
-//    }
+    @PostMapping("/validate")
+    public ResponseEntity<String> validateToken(
+            @RequestBody(required = true) AccessTokenRequest body
+    ) {
+
+        String token = body.accessToken();
+        log.info("Authorization header : {}", token);
+        if (token != null) {
+            try {
+
+                if (!jwtService.isAccessToken(token)) {
+                    //message pass kar hai---
+
+                    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token type");
+                };
+
+                return ResponseEntity.ok().build();
+
+            } catch (ExpiredJwtException e) {
+                throw new  BadCredentialsException("Token expired");
+
+            }
+
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Access token is missing");
+    }
 
     @GetMapping("/promote-to-admin/{email}")
     public ResponseEntity<String> promoteToAdmin(@PathVariable String email) {
@@ -224,7 +224,7 @@ public class AuthController {
             @RequestBody LoginRequest loginRequest,
             HttpServletResponse response
     ) {
-//        Authentication authenticate = authenticate(loginRequest);
+        Authentication authenticate = authenticate(loginRequest);
         User user = userRepository.findByEmail(loginRequest.email()).orElseThrow(() -> new BadCredentialsException("Invalid Username or password"));
 
         if(!user.isEnable()) {
@@ -254,15 +254,15 @@ public class AuthController {
     };
 
 
-//    private Authentication authenticate(LoginRequest loginRequest){
-//        try {
-//
-//            return authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password()));
-//
-//        } catch (Exception e) {
-//            throw new BadCredentialsException("Invalid Username or Password");
-//        }
-//    }
+    private Authentication authenticate(LoginRequest loginRequest){
+        try {
+
+            return authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(loginRequest.email(), loginRequest.password()));
+
+        } catch (Exception e) {
+            throw new BadCredentialsException("Invalid Username or Password");
+        }
+    };
 
 
     @PostMapping("/register")
