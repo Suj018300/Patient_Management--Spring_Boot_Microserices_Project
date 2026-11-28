@@ -1,44 +1,61 @@
 package com.hm.patient_service.entity;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotNull;
-import lombok.*;
-import org.hibernate.sql.Update;
-
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-
-@Entity
-@Data
-@AllArgsConstructor
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Entity
+@Table(name = "patient")
 public class Patient {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @NotNull
+    @Column(nullable = false)
     private String name;
 
-    @NotNull
-    @Email
-    @Column(unique = true)
+    @Column(nullable = false, unique = true)
     private String email;
 
-//    @NotNull
-//    private String password;
-
-    @NotNull
+    @Column(nullable = false)
     private String address;
 
-    @NotNull
+    @Column(nullable = false)
     private LocalDate dateOfBirth;
 
-    @NotNull
-    private LocalDate registeredDate;
+    @Column(nullable = false)
+    private UUID branchId;
 
+    @Column(nullable = false)
+    private String branchName;
+
+    @Column(nullable = false)
+    private UUID doctorId;
+
+    @Column(nullable = false)
+    private UUID nurseId;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant admittedAt;
+
+    @Column
+    private Instant dischargedAt;
 }

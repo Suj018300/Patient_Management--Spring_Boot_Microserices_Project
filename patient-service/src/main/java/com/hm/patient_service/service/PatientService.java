@@ -18,6 +18,8 @@ public interface PatientService {
 
     PatientResponseDto updatePatient(UUID id, PatientRequestDto patientRequestDto);
 
+    PatientResponseDto dischargePatient(UUID id);
+
     void deletePatient(UUID id);
 
 }

@@ -2,16 +2,14 @@ package com.hm.patient_service.kafka;
 
 import com.hm.patient_service.entity.Patient;
 import lombok.extern.slf4j.Slf4j;
-import patient.events.PatientEvent;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-
+import patient.events.PatientEvent;
 
 @Slf4j
 @Service
 public class KafkaProducer {
 
-//    private static final Logger log = LoggerFactory.getLogger(KafkaProducer.class);
     private final KafkaTemplate<String, byte[]> kafkaTemplate;
 
     public KafkaProducer(KafkaTemplate<String, byte[]> kafkaTemplate) {

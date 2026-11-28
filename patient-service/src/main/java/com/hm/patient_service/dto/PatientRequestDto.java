@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -31,6 +32,18 @@ public class PatientRequestDto {
     @NotNull(message = "Date of birth is required")
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth;
+
+    @NotNull(message = "Branch id is required")
+    private UUID branchId;
+
+    @NotBlank(message = "Branch name is required")
+    private String branchName;
+
+    @NotNull(message = "Doctor id is required")
+    private UUID doctorId;
+
+    @NotNull(message = "Nurse id is required")
+    private UUID nurseId;
 
 //    @NotBlank(
 //            groups = CreatePatientValidationGroup.class,

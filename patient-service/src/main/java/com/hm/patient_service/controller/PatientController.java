@@ -55,6 +55,11 @@ public class PatientController {
         return ResponseEntity.ok().body(patientResponseDto);
     }
 
+    @PatchMapping(path = "/{id}/discharge")
+    public ResponseEntity<PatientResponseDto> dischargePatient(@PathVariable UUID id) {
+        return ResponseEntity.ok(patientService.dischargePatient(id));
+    }
+
     @DeleteMapping(path = "/{id}")
     public ResponseEntity<Void> deletePatient(@PathVariable UUID id) {
         patientService.deletePatient(id);

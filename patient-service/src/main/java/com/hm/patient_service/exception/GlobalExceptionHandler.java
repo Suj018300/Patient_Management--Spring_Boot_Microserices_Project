@@ -34,10 +34,18 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(PatientDoesNotExistsException.class)
-    public ResponseEntity<Map<String, String>> handleEmailDoesNotExitsException(PatientDoesNotExistsException ex) {
-        log.warn("Patient does not found {}", ex.getMessage());
+    public ResponseEntity<Map<String, String>> handlePatientDoesNotExistException(PatientDoesNotExistsException ex) {
+        log.warn("Patient not found {}", ex.getMessage());
         Map<String, String> errors = new HashMap<>();
         errors.put("message", "Patient not found.");
+        return ResponseEntity.badRequest().body(errors);
+    }
+
+    @ExceptionHandler(MedicineDoesNotExistException.class)
+    public ResponseEntity<Map<String, String>> handleMedicineDoesNotExistException(MedicineDoesNotExistException ex) {
+        log.warn("Medicine not found {}", ex.getMessage());
+        Map<String, String> errors = new HashMap<>();
+        errors.put("message", "Medicine not found.");
         return ResponseEntity.badRequest().body(errors);
     }
 

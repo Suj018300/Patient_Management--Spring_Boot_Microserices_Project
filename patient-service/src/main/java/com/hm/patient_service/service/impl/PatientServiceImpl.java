@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,7 +25,7 @@ public class PatientServiceImpl implements PatientService {
 
     private final PatientRepository patientRepository;
     private final PatientMapper patientMapper;
-    private final BillingServiceGrpcClient  billingServiceGrpcClient;
+    private final BillingServiceGrpcClient billingServiceGrpcClient;
     private final KafkaProducer kafkaProducer;
 
     @Override
@@ -46,12 +46,9 @@ public class PatientServiceImpl implements PatientService {
             );
         }
         Patient patient = patientMapper.toEntity(patientRequestDto);
-        log.info("date of birth = " + patient.getDateOfBirth());
-        patient.setRegisteredDate(LocalDate.now());
-        log.info("registeredDate = " + patient.getRegisteredDate());
         Patient savedPatient = patientRepository.save(patient);
         billingServiceGrpcClient.createBillingAccount(savedPatient.getId().toString(), savedPatient.getName(), savedPatient.getEmail());
-        kafkaProducer.sendEvent(patient);
+        kafkaProducer.sendEvent(savedPatient);
         return  patientMapper.toDto(savedPatient);
     }
 
@@ -84,12 +81,24 @@ public class PatientServiceImpl implements PatientService {
                         "A patient with this id" + id + "does not exists."
                 )
         );
-        if(patientRequestDto.getName() != null) existingPatient.setName(patientRequestDto.getName());
-        if(patientRequestDto.getAddress() != null) existingPatient.setAddress(patientRequestDto.getAddress());
-        if(patientRequestDto.getDateOfBirth() != null) existingPatient.setDateOfBirth(patientRequestDto.getDateOfBirth());
-//        if(patientRequestDto.getRegisteredDate() != null) existingPatient.setRegisteredDate(patientRequestDto.getRegisteredDate());
+        if (patientRequestDto.getName() != null) existingPatient.setName(patientRequestDto.getName());
+        if (patientRequestDto.getEmail() != null) existingPatient.setEmail(patientRequestDto.getEmail());
+        if (patientRequestDto.getAddress() != null) existingPatient.setAddress(patientRequestDto.getAddress());
+        if (patientRequestDto.getDateOfBirth() != null) existingPatient.setDateOfBirth(patientRequestDto.getDateOfBirth());
+        if (patientRequestDto.getBranchId() != null) existingPatient.setBranchId(patientRequestDto.getBranchId());
+        if (patientRequestDto.getBranchName() != null) existingPatient.setBranchName(patientRequestDto.getBranchName());
+        if (patientRequestDto.getDoctorId() != null) existingPatient.setDoctorId(patientRequestDto.getDoctorId());
+        if (patientRequestDto.getNurseId() != null) existingPatient.setNurseId(patientRequestDto.getNurseId());
 
         return patientMapper.toDto(patientRepository.save(existingPatient));
+    }
+
+    @Override
+    public PatientResponseDto dischargePatient(UUID id) {
+        Patient patient = patientRepository.findById(id).orElseThrow(() ->
+                new PatientDoesNotExistsException("A patient with this id " + id + " does not exist."));
+        patient.setDischargedAt(Instant.now());
+        return patientMapper.toDto(patientRepository.save(patient));
     }
 
     @Override
