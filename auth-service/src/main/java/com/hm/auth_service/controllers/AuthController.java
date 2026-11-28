@@ -1,7 +1,7 @@
 package com.hm.auth_service.controllers;
 
 
-import com.example.auth_service.dtos.*;
+//import com.example.auth_service.dtos.*;
 import com.hm.auth_service.dtos.*;
 import com.hm.auth_service.entities.RefreshToken;
 import com.hm.auth_service.entities.Role;

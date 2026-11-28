@@ -1,0 +1,78 @@
+package com.hm.hospital_service.service.impl;
+
+import com.hm.hospital_service.dto.NurseRequestDto;
+import com.hm.hospital_service.dto.NurseResponseDto;
+import com.hm.hospital_service.entity.Branch;
+import com.hm.hospital_service.entity.Nurse;
+import com.hm.hospital_service.exception.ResourceNotFoundException;
+import com.hm.hospital_service.mapper.NurseMapper;
+import com.hm.hospital_service.repository.BranchRepository;
+import com.hm.hospital_service.repository.NurseRepository;
+import com.hm.hospital_service.service.NurseService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class NurseServiceImpl implements NurseService {
+    private final NurseRepository nurseRepository;
+    private final BranchRepository branchRepository;
+    private final NurseMapper nurseMapper;
+
+    @Override
+    public NurseResponseDto create(NurseRequestDto request) {
+        Branch branch = findBranch(request.getBranchId());
+        Nurse nurse = new Nurse();
+        nurse.setBranch(branch);
+        applyRequest(nurse, request);
+        return nurseMapper.toDto(nurseRepository.save(nurse));
+    }
+
+    @Override
+    public List<NurseResponseDto> getAll() {
+        return nurseRepository.findAll().stream().map(nurseMapper::toDto).toList();
+    }
+
+    @Override
+    public NurseResponseDto getById(UUID id) {
+        return nurseMapper.toDto(findById(id));
+    }
+
+    @Override
+    public NurseResponseDto update(UUID id, NurseRequestDto request) {
+        Nurse nurse = findById(id);
+        nurse.setBranch(findBranch(request.getBranchId()));
+        applyRequest(nurse, request);
+        return nurseMapper.toDto(nurseRepository.save(nurse));
+    }
+
+    @Override
+    public void delete(UUID id) {
+        nurseRepository.delete(findById(id));
+    }
+
+    @Override
+    public List<NurseResponseDto> getByBranchId(UUID branchId) {
+        findBranch(branchId);
+        return nurseRepository.findByBranch_BranchId(branchId).stream().map(nurseMapper::toDto).toList();
+    }
+
+    private Nurse findById(UUID id) {
+        return nurseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Nurse not found: " + id));
+    }
+
+    private Branch findBranch(UUID id) {
+        return branchRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + id));
+    }
+
+    private void applyRequest(Nurse nurse, NurseRequestDto request) {
+        nurse.setName(request.getName());
+        nurse.setEmail(request.getEmail());
+        nurse.setPhone(request.getPhone());
+    }
+}

@@ -1,0 +1,47 @@
+package com.hm.hospital_service.controller;
+
+import com.hm.hospital_service.dto.HospitalRequestDto;
+import com.hm.hospital_service.dto.HospitalResponseDto;
+import com.hm.hospital_service.service.HospitalService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/hospitals")
+@RequiredArgsConstructor
+public class HospitalController {
+    private final HospitalService hospitalService;
+
+    @PostMapping
+    public ResponseEntity<HospitalResponseDto> create(@Valid @RequestBody HospitalRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(hospitalService.create(request));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<HospitalResponseDto>> getAll() {
+        return ResponseEntity.ok(hospitalService.getAll());
+    }
+
+    @GetMapping("/{hospitalId}")
+    public ResponseEntity<HospitalResponseDto> getById(@PathVariable UUID hospitalId) {
+        return ResponseEntity.ok(hospitalService.getById(hospitalId));
+    }
+
+    @PutMapping("/{hospitalId}")
+    public ResponseEntity<HospitalResponseDto> update(@PathVariable UUID hospitalId,
+                                                     @Valid @RequestBody HospitalRequestDto request) {
+        return ResponseEntity.ok(hospitalService.update(hospitalId, request));
+    }
+
+    @DeleteMapping("/{hospitalId}")
+    public ResponseEntity<Void> delete(@PathVariable UUID hospitalId) {
+        hospitalService.delete(hospitalId);
+        return ResponseEntity.noContent().build();
+    }
+}

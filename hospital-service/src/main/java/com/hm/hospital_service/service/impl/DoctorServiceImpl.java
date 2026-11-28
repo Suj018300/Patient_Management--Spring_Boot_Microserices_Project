@@ -1,0 +1,79 @@
+package com.hm.hospital_service.service.impl;
+
+import com.hm.hospital_service.dto.DoctorRequestDto;
+import com.hm.hospital_service.dto.DoctorResponseDto;
+import com.hm.hospital_service.entity.Branch;
+import com.hm.hospital_service.entity.Doctor;
+import com.hm.hospital_service.exception.ResourceNotFoundException;
+import com.hm.hospital_service.mapper.DoctorMapper;
+import com.hm.hospital_service.repository.BranchRepository;
+import com.hm.hospital_service.repository.DoctorRepository;
+import com.hm.hospital_service.service.DoctorService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class DoctorServiceImpl implements DoctorService {
+    private final DoctorRepository doctorRepository;
+    private final BranchRepository branchRepository;
+    private final DoctorMapper doctorMapper;
+
+    @Override
+    public DoctorResponseDto create(DoctorRequestDto request) {
+        Branch branch = findBranch(request.getBranchId());
+        Doctor doctor = new Doctor();
+        doctor.setBranch(branch);
+        applyRequest(doctor, request);
+        return doctorMapper.toDto(doctorRepository.save(doctor));
+    }
+
+    @Override
+    public List<DoctorResponseDto> getAll() {
+        return doctorRepository.findAll().stream().map(doctorMapper::toDto).toList();
+    }
+
+    @Override
+    public DoctorResponseDto getById(UUID id) {
+        return doctorMapper.toDto(findById(id));
+    }
+
+    @Override
+    public DoctorResponseDto update(UUID id, DoctorRequestDto request) {
+        Doctor doctor = findById(id);
+        doctor.setBranch(findBranch(request.getBranchId()));
+        applyRequest(doctor, request);
+        return doctorMapper.toDto(doctorRepository.save(doctor));
+    }
+
+    @Override
+    public void delete(UUID id) {
+        doctorRepository.delete(findById(id));
+    }
+
+    @Override
+    public List<DoctorResponseDto> getByBranchId(UUID branchId) {
+        findBranch(branchId);
+        return doctorRepository.findByBranch_BranchId(branchId).stream().map(doctorMapper::toDto).toList();
+    }
+
+    private Doctor findById(UUID id) {
+        return doctorRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor not found: " + id));
+    }
+
+    private Branch findBranch(UUID id) {
+        return branchRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Branch not found: " + id));
+    }
+
+    private void applyRequest(Doctor doctor, DoctorRequestDto request) {
+        doctor.setName(request.getName());
+        doctor.setSpecialization(request.getSpecialization());
+        doctor.setEmail(request.getEmail());
+        doctor.setPhone(request.getPhone());
+    }
+}
