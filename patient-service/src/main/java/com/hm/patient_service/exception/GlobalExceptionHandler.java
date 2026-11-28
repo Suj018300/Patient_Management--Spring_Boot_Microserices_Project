@@ -1,17 +1,18 @@
 package com.hm.patient_service.exception;
 
-
+import com.hm.patient_service.dto.ErrorResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @Slf4j
-@ControllerAdvice
+@RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -24,29 +25,24 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)
-    public ResponseEntity<Map<String, String>> handleEmailAlreadyExistsException(EmailAlreadyExistsException ex) {
-
-        log.warn("Email Address already exits {}", ex.getMessage());
-
-        Map<String, String> errors = new HashMap<>();
-        errors.put("message", "A patient with this email already exists.");
-        return ResponseEntity.badRequest().body(errors);
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyExistsException(EmailAlreadyExistsException ex) {
+        log.warn("Email address already exists {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(ex.getMessage(), HttpStatus.BAD_REQUEST, 400));
     }
 
     @ExceptionHandler(PatientDoesNotExistsException.class)
-    public ResponseEntity<Map<String, String>> handlePatientDoesNotExistException(PatientDoesNotExistsException ex) {
+    public ResponseEntity<ErrorResponse> handlePatientDoesNotExistException(PatientDoesNotExistsException ex) {
         log.warn("Patient not found {}", ex.getMessage());
-        Map<String, String> errors = new HashMap<>();
-        errors.put("message", "Patient not found.");
-        return ResponseEntity.badRequest().body(errors);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(ex.getMessage(), HttpStatus.NOT_FOUND, 404));
     }
 
     @ExceptionHandler(MedicineDoesNotExistException.class)
-    public ResponseEntity<Map<String, String>> handleMedicineDoesNotExistException(MedicineDoesNotExistException ex) {
+    public ResponseEntity<ErrorResponse> handleMedicineDoesNotExistException(MedicineDoesNotExistException ex) {
         log.warn("Medicine not found {}", ex.getMessage());
-        Map<String, String> errors = new HashMap<>();
-        errors.put("message", "Medicine not found.");
-        return ResponseEntity.badRequest().body(errors);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErrorResponse(ex.getMessage(), HttpStatus.NOT_FOUND, 404));
     }
 
 }
