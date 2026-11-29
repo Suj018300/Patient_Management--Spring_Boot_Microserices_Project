@@ -1,5 +1,6 @@
 package com.hm.patient_service.kafka;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hm.patient_service.event.BranchUpdatedEvent;
 import com.hm.patient_service.repository.PatientRepository;
@@ -22,10 +23,13 @@ public class HospitalEventListener {
     )
     public void onHospitalEvent(ConsumerRecord<String, String> record) {
         try {
-            BranchUpdatedEvent event = objectMapper.readValue(record.value(), BranchUpdatedEvent.class);
-            if (!"BRANCH_UPDATED".equals(event.eventType())) {
+            JsonNode envelope = objectMapper.readTree(record.value());
+            JsonNode eventType = envelope.get("eventType");
+            if (eventType == null || !"BRANCH_UPDATED".equals(eventType.asText())) {
                 return;
             }
+
+            BranchUpdatedEvent event = objectMapper.treeToValue(envelope, BranchUpdatedEvent.class);
             patientRepository.updateBranchNameByBranchId(event.branchId(), event.branchName());
         } catch (Exception ex) {
             log.warn("Ignoring unrecognized or invalid hospital-service event: {}", ex.getMessage());

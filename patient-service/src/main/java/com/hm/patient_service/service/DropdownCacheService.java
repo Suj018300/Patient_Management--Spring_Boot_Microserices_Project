@@ -3,7 +3,6 @@ package com.hm.patient_service.service;
 import com.hm.patient_service.dto.BranchSummaryDto;
 import com.hm.patient_service.dto.DoctorSummaryDto;
 import com.hm.patient_service.dto.NurseSummaryDto;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,10 +38,8 @@ public class DropdownCacheService {
             if (value == null || value.isBlank()) {
                 return Collections.emptyList();
             }
-            return objectMapper.copy()
-                    .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-                    .readValue(value,
-                            objectMapper.getTypeFactory().constructCollectionType(List.class, dtoType));
+            return objectMapper.readValue(value,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, dtoType));
         } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
             log.warn("Unable to read dropdown cache key {}: {}", key, ex.getMessage());
             return Collections.emptyList();
