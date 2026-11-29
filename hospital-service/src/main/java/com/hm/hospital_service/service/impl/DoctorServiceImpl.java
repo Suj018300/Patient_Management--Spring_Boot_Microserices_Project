@@ -13,8 +13,11 @@ import com.hm.hospital_service.service.DoctorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import com.hm.hospital_service.event.DoctorRegisteredEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +27,7 @@ public class DoctorServiceImpl implements DoctorService {
     private final DoctorRepository doctorRepository;
     private final BranchRepository branchRepository;
     private final DoctorMapper doctorMapper;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     @CacheEvict(value = "doctorsByBranch", key = "#request.branchId")
@@ -32,7 +36,17 @@ public class DoctorServiceImpl implements DoctorService {
         Doctor doctor = new Doctor();
         doctor.setBranch(branch);
         applyRequest(doctor, request);
-        return doctorMapper.toDto(doctorRepository.save(doctor));
+        Doctor savedDoctor = doctorRepository.save(doctor);
+        DoctorRegisteredEvent event = new DoctorRegisteredEvent(
+                UUID.randomUUID(),
+                "DOCTOR_REGISTERED",
+                Instant.now(),
+                savedDoctor.getDoctorId(),
+                savedDoctor.getName(),
+                savedDoctor.getBranch().getBranchId(),
+                savedDoctor.getBranch().getBranchName());
+        kafkaTemplate.send("hospital-service-events", savedDoctor.getDoctorId().toString(), event);
+        return doctorMapper.toDto(savedDoctor);
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.hm.hospital_service.repository.HospitalRepository;
 import com.hm.hospital_service.service.impl.BranchServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.kafka.core.KafkaTemplate;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -23,7 +24,7 @@ class BranchServiceImplTest {
     @BeforeEach
     void setUp() {
         branchRepository = mock(BranchRepository.class);
-        service = new BranchServiceImpl(branchRepository, mock(HospitalRepository.class), new BranchMapper());
+        service = new BranchServiceImpl(branchRepository, mock(HospitalRepository.class), new BranchMapper(), mock(KafkaTemplate.class));
     }
 
     @Test

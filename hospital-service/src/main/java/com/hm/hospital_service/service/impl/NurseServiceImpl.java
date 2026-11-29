@@ -13,8 +13,11 @@ import com.hm.hospital_service.service.NurseService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import com.hm.hospital_service.event.NurseRegisteredEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +27,7 @@ public class NurseServiceImpl implements NurseService {
     private final NurseRepository nurseRepository;
     private final BranchRepository branchRepository;
     private final NurseMapper nurseMapper;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     @CacheEvict(value = "nursesByBranch", key = "#request.branchId")
@@ -32,7 +36,17 @@ public class NurseServiceImpl implements NurseService {
         Nurse nurse = new Nurse();
         nurse.setBranch(branch);
         applyRequest(nurse, request);
-        return nurseMapper.toDto(nurseRepository.save(nurse));
+        Nurse savedNurse = nurseRepository.save(nurse);
+        NurseRegisteredEvent event = new NurseRegisteredEvent(
+                UUID.randomUUID(),
+                "NURSE_REGISTERED",
+                Instant.now(),
+                savedNurse.getNurseId(),
+                savedNurse.getName(),
+                savedNurse.getBranch().getBranchId(),
+                savedNurse.getBranch().getBranchName());
+        kafkaTemplate.send("hospital-service-events", savedNurse.getNurseId().toString(), event);
+        return nurseMapper.toDto(savedNurse);
     }
 
     @Override

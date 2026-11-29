@@ -13,10 +13,13 @@ import com.hm.hospital_service.service.BranchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import com.hm.hospital_service.event.BranchUpdatedEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -25,6 +28,7 @@ public class BranchServiceImpl implements BranchService {
     private final BranchRepository branchRepository;
     private final HospitalRepository hospitalRepository;
     private final BranchMapper branchMapper;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     @CacheEvict(value = "branches", key = "'all'")
@@ -59,11 +63,22 @@ public class BranchServiceImpl implements BranchService {
     @CacheEvict(value = "branches", key = "'all'")
     public BranchResponseDto update(UUID id, BranchRequestDto request) {
         Branch branch = findById(id);
+        String oldBranchName = branch.getBranchName();
         Hospital hospital = hospitalRepository.findById(request.getHospitalId())
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital not found: " + request.getHospitalId()));
         branch.setHospital(hospital);
         applyRequest(branch, request);
-        return branchMapper.toDto(branchRepository.save(branch));
+        Branch savedBranch = branchRepository.save(branch);
+        if (!Objects.equals(oldBranchName, savedBranch.getBranchName())) {
+            BranchUpdatedEvent event = new BranchUpdatedEvent(
+                    UUID.randomUUID(),
+                    "BRANCH_UPDATED",
+                    Instant.now(),
+                    savedBranch.getBranchId(),
+                    savedBranch.getBranchName());
+            kafkaTemplate.send("hospital-service-events", savedBranch.getBranchId().toString(), event);
+        }
+        return branchMapper.toDto(savedBranch);
     }
 
     @Override
