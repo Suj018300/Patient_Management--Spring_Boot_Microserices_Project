@@ -2,6 +2,7 @@ package com.hm.hospital_service.controller;
 
 import com.hm.hospital_service.dto.DoctorRequestDto;
 import com.hm.hospital_service.dto.DoctorResponseDto;
+import com.hm.hospital_service.dto.DoctorSummaryDto;
 import com.hm.hospital_service.service.DoctorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,5 +49,10 @@ public class DoctorController {
     @GetMapping("/branches/{branchId}/doctors")
     public ResponseEntity<List<DoctorResponseDto>> getByBranchId(@PathVariable UUID branchId) {
         return ResponseEntity.ok(doctorService.getByBranchId(branchId));
+    }
+
+    @GetMapping("/branches/{branchId}/doctors/summaries")
+    public ResponseEntity<List<DoctorSummaryDto>> getSummariesByBranchId(@PathVariable UUID branchId) {
+        return ResponseEntity.ok(doctorService.getSummariesByBranchId(branchId));
     }
 }

@@ -2,6 +2,7 @@ package com.hm.hospital_service.service.impl;
 
 import com.hm.hospital_service.dto.DoctorRequestDto;
 import com.hm.hospital_service.dto.DoctorResponseDto;
+import com.hm.hospital_service.dto.DoctorSummaryDto;
 import com.hm.hospital_service.entity.Branch;
 import com.hm.hospital_service.entity.Doctor;
 import com.hm.hospital_service.exception.ResourceNotFoundException;
@@ -10,6 +11,8 @@ import com.hm.hospital_service.repository.BranchRepository;
 import com.hm.hospital_service.repository.DoctorRepository;
 import com.hm.hospital_service.service.DoctorService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,6 +26,7 @@ public class DoctorServiceImpl implements DoctorService {
     private final DoctorMapper doctorMapper;
 
     @Override
+    @CacheEvict(value = "doctorsByBranch", key = "#request.branchId")
     public DoctorResponseDto create(DoctorRequestDto request) {
         Branch branch = findBranch(request.getBranchId());
         Doctor doctor = new Doctor();
@@ -42,6 +46,7 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
+    @CacheEvict(value = "doctorsByBranch", allEntries = true)
     public DoctorResponseDto update(UUID id, DoctorRequestDto request) {
         Doctor doctor = findById(id);
         doctor.setBranch(findBranch(request.getBranchId()));
@@ -50,6 +55,7 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
+    @CacheEvict(value = "doctorsByBranch", allEntries = true)
     public void delete(UUID id) {
         doctorRepository.delete(findById(id));
     }
@@ -58,6 +64,15 @@ public class DoctorServiceImpl implements DoctorService {
     public List<DoctorResponseDto> getByBranchId(UUID branchId) {
         findBranch(branchId);
         return doctorRepository.findByBranch_BranchId(branchId).stream().map(doctorMapper::toDto).toList();
+    }
+
+    @Override
+    @Cacheable(value = "doctorsByBranch", key = "#branchId")
+    public List<DoctorSummaryDto> getSummariesByBranchId(UUID branchId) {
+        findBranch(branchId);
+        return doctorRepository.findByBranch_BranchId(branchId).stream()
+                .map(doctor -> new DoctorSummaryDto(doctor.getDoctorId(), doctor.getName()))
+                .toList();
     }
 
     private Doctor findById(UUID id) {

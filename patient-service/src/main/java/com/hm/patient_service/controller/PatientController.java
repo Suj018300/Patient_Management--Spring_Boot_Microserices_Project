@@ -4,6 +4,10 @@ package com.hm.patient_service.controller;
 import com.hm.patient_service.dto.CreatePatientValidationGroup;
 import com.hm.patient_service.dto.PatientRequestDto;
 import com.hm.patient_service.dto.PatientResponseDto;
+import com.hm.hospital_service.dto.BranchSummaryDto;
+import com.hm.hospital_service.dto.DoctorSummaryDto;
+import com.hm.hospital_service.dto.NurseSummaryDto;
+import com.hm.patient_service.service.DropdownCacheService;
 import com.hm.patient_service.service.PatientService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,6 +26,22 @@ public class PatientController {
 
 //    @Autowired
     private final PatientService patientService;
+    private final DropdownCacheService dropdownCacheService;
+
+    @GetMapping("/form-data/branches")
+    public ResponseEntity<List<BranchSummaryDto>> getBranches() {
+        return ResponseEntity.ok(dropdownCacheService.getBranches());
+    }
+
+    @GetMapping("/form-data/branches/{branchId}/doctors")
+    public ResponseEntity<List<DoctorSummaryDto>> getDoctors(@PathVariable UUID branchId) {
+        return ResponseEntity.ok(dropdownCacheService.getDoctors(branchId));
+    }
+
+    @GetMapping("/form-data/branches/{branchId}/nurses")
+    public ResponseEntity<List<NurseSummaryDto>> getNurses(@PathVariable UUID branchId) {
+        return ResponseEntity.ok(dropdownCacheService.getNurses(branchId));
+    }
 
     @GetMapping
     public ResponseEntity<List<PatientResponseDto>> getPatients() {

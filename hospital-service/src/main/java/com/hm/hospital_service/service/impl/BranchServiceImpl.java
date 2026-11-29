@@ -2,6 +2,7 @@ package com.hm.hospital_service.service.impl;
 
 import com.hm.hospital_service.dto.BranchRequestDto;
 import com.hm.hospital_service.dto.BranchResponseDto;
+import com.hm.hospital_service.dto.BranchSummaryDto;
 import com.hm.hospital_service.entity.Branch;
 import com.hm.hospital_service.entity.Hospital;
 import com.hm.hospital_service.exception.ResourceNotFoundException;
@@ -10,6 +11,8 @@ import com.hm.hospital_service.repository.BranchRepository;
 import com.hm.hospital_service.repository.HospitalRepository;
 import com.hm.hospital_service.service.BranchService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -24,6 +27,7 @@ public class BranchServiceImpl implements BranchService {
     private final BranchMapper branchMapper;
 
     @Override
+    @CacheEvict(value = "branches", key = "'all'")
     public BranchResponseDto create(BranchRequestDto request) {
         Hospital hospital = hospitalRepository.findById(request.getHospitalId())
                 .orElseThrow(() -> new ResourceNotFoundException("Hospital not found: " + request.getHospitalId()));
@@ -39,11 +43,20 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
+    @Cacheable(value = "branches", key = "'all'")
+    public List<BranchSummaryDto> getAllSummaries() {
+        return branchRepository.findAll().stream()
+                .map(branch -> new BranchSummaryDto(branch.getBranchId(), branch.getBranchName()))
+                .toList();
+    }
+
+    @Override
     public BranchResponseDto getById(UUID id) {
         return branchMapper.toDto(findById(id));
     }
 
     @Override
+    @CacheEvict(value = "branches", key = "'all'")
     public BranchResponseDto update(UUID id, BranchRequestDto request) {
         Branch branch = findById(id);
         Hospital hospital = hospitalRepository.findById(request.getHospitalId())
@@ -54,6 +67,7 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
+    @CacheEvict(value = "branches", key = "'all'")
     public void softDelete(UUID id) {
         Branch branch = findById(id);
         branch.setDeleted(true);

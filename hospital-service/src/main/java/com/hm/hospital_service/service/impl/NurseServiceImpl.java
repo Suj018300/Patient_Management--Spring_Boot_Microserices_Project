@@ -2,6 +2,7 @@ package com.hm.hospital_service.service.impl;
 
 import com.hm.hospital_service.dto.NurseRequestDto;
 import com.hm.hospital_service.dto.NurseResponseDto;
+import com.hm.hospital_service.dto.NurseSummaryDto;
 import com.hm.hospital_service.entity.Branch;
 import com.hm.hospital_service.entity.Nurse;
 import com.hm.hospital_service.exception.ResourceNotFoundException;
@@ -10,6 +11,8 @@ import com.hm.hospital_service.repository.BranchRepository;
 import com.hm.hospital_service.repository.NurseRepository;
 import com.hm.hospital_service.service.NurseService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,6 +26,7 @@ public class NurseServiceImpl implements NurseService {
     private final NurseMapper nurseMapper;
 
     @Override
+    @CacheEvict(value = "nursesByBranch", key = "#request.branchId")
     public NurseResponseDto create(NurseRequestDto request) {
         Branch branch = findBranch(request.getBranchId());
         Nurse nurse = new Nurse();
@@ -42,6 +46,7 @@ public class NurseServiceImpl implements NurseService {
     }
 
     @Override
+    @CacheEvict(value = "nursesByBranch", allEntries = true)
     public NurseResponseDto update(UUID id, NurseRequestDto request) {
         Nurse nurse = findById(id);
         nurse.setBranch(findBranch(request.getBranchId()));
@@ -50,6 +55,7 @@ public class NurseServiceImpl implements NurseService {
     }
 
     @Override
+    @CacheEvict(value = "nursesByBranch", allEntries = true)
     public void delete(UUID id) {
         nurseRepository.delete(findById(id));
     }
@@ -58,6 +64,15 @@ public class NurseServiceImpl implements NurseService {
     public List<NurseResponseDto> getByBranchId(UUID branchId) {
         findBranch(branchId);
         return nurseRepository.findByBranch_BranchId(branchId).stream().map(nurseMapper::toDto).toList();
+    }
+
+    @Override
+    @Cacheable(value = "nursesByBranch", key = "#branchId")
+    public List<NurseSummaryDto> getSummariesByBranchId(UUID branchId) {
+        findBranch(branchId);
+        return nurseRepository.findByBranch_BranchId(branchId).stream()
+                .map(nurse -> new NurseSummaryDto(nurse.getNurseId(), nurse.getName()))
+                .toList();
     }
 
     private Nurse findById(UUID id) {

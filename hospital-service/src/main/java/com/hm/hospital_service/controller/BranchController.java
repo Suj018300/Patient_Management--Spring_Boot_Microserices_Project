@@ -2,6 +2,7 @@ package com.hm.hospital_service.controller;
 
 import com.hm.hospital_service.dto.BranchRequestDto;
 import com.hm.hospital_service.dto.BranchResponseDto;
+import com.hm.hospital_service.dto.BranchSummaryDto;
 import com.hm.hospital_service.service.BranchService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,11 @@ public class BranchController {
     @GetMapping
     public ResponseEntity<List<BranchResponseDto>> getAll() {
         return ResponseEntity.ok(branchService.getAll());
+    }
+
+    @GetMapping("/summaries")
+    public ResponseEntity<List<BranchSummaryDto>> getAllSummaries() {
+        return ResponseEntity.ok(branchService.getAllSummaries());
     }
 
     @GetMapping("/{branchId}")
