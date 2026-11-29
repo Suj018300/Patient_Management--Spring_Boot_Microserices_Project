@@ -1,4 +1,4 @@
-package com.hm.hospital_service.dto;
+package com.hm.patient_service.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -9,7 +9,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class DoctorSummaryDto {
-    private UUID doctorId;
+public class NurseSummaryDto {
+    private UUID nurseId;
     private String name;
 }

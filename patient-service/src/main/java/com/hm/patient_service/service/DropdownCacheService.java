@@ -1,8 +1,8 @@
 package com.hm.patient_service.service;
 
-import com.hm.hospital_service.dto.BranchSummaryDto;
-import com.hm.hospital_service.dto.DoctorSummaryDto;
-import com.hm.hospital_service.dto.NurseSummaryDto;
+import com.hm.patient_service.dto.BranchSummaryDto;
+import com.hm.patient_service.dto.DoctorSummaryDto;
+import com.hm.patient_service.dto.NurseSummaryDto;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
