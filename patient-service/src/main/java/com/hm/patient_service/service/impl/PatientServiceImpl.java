@@ -6,7 +6,9 @@ import com.hm.patient_service.entity.Patient;
 import com.hm.patient_service.exception.EmailAlreadyExistsException;
 import com.hm.patient_service.exception.PatientDoesNotExistsException;
 import com.hm.patient_service.grpc.BillingServiceGrpcClient;
-import com.hm.patient_service.kafka.KafkaProducer;
+import com.hm.patient_service.event.PatientDischargedEvent;
+import com.hm.patient_service.event.PatientRegisteredEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import com.hm.patient_service.mapper.PatientMapper;
 import com.hm.patient_service.repository.PatientRepository;
 import com.hm.patient_service.service.PatientService;
@@ -26,7 +28,7 @@ public class PatientServiceImpl implements PatientService {
     private final PatientRepository patientRepository;
     private final PatientMapper patientMapper;
     private final BillingServiceGrpcClient billingServiceGrpcClient;
-    private final KafkaProducer kafkaProducer;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     public List<PatientResponseDto> getPatients() {
@@ -48,7 +50,17 @@ public class PatientServiceImpl implements PatientService {
         Patient patient = patientMapper.toEntity(patientRequestDto);
         Patient savedPatient = patientRepository.save(patient);
         billingServiceGrpcClient.createBillingAccount(savedPatient.getId().toString(), savedPatient.getName(), savedPatient.getEmail());
-        kafkaProducer.sendEvent(savedPatient);
+        PatientRegisteredEvent event = new PatientRegisteredEvent(
+                UUID.randomUUID(),
+                "PATIENT_REGISTERED",
+                Instant.now(),
+                savedPatient.getId(),
+                savedPatient.getName(),
+                savedPatient.getBranchId(),
+                savedPatient.getBranchName(),
+                savedPatient.getDoctorId(),
+                savedPatient.getNurseId());
+        kafkaTemplate.send("patient-service-events", savedPatient.getId().toString(), event);
         return  patientMapper.toDto(savedPatient);
     }
 
@@ -98,7 +110,17 @@ public class PatientServiceImpl implements PatientService {
         Patient patient = patientRepository.findById(id).orElseThrow(() ->
                 new PatientDoesNotExistsException("A patient with this id " + id + " does not exist."));
         patient.setDischargedAt(Instant.now());
-        return patientMapper.toDto(patientRepository.save(patient));
+        Patient dischargedPatient = patientRepository.save(patient);
+        PatientDischargedEvent event = new PatientDischargedEvent(
+                UUID.randomUUID(),
+                "PATIENT_DISCHARGED",
+                Instant.now(),
+                dischargedPatient.getId(),
+                dischargedPatient.getName(),
+                dischargedPatient.getBranchId(),
+                dischargedPatient.getDischargedAt());
+        kafkaTemplate.send("patient-service-events", dischargedPatient.getId().toString(), event);
+        return patientMapper.toDto(dischargedPatient);
     }
 
     @Override

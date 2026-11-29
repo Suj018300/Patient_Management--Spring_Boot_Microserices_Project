@@ -9,10 +9,13 @@ import com.hm.billingservice.exception.BillingNotFoundException;
 import com.hm.billingservice.mapper.BillingMapper;
 import com.hm.billingservice.repository.BillingRepository;
 import com.hm.billingservice.service.BillingService;
+import com.hm.billingservice.event.BillingStatusUpdatedEvent;
+import org.springframework.kafka.core.KafkaTemplate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +27,7 @@ public class BillingServiceImpl implements BillingService {
 
     private final BillingRepository billingRepository;
     private final BillingMapper billingMapper;
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Override
     public BillingResponseDto create(UUID patientId) {
@@ -61,14 +65,18 @@ public class BillingServiceImpl implements BillingService {
         billing.setMedicineCharges(normalize(request.getMedicineCharges()));
         billing.setOtherCharges(normalize(request.getOtherCharges()));
         billing.setTotalFees(calculateTotal(billing));
-        return billingMapper.toDto(billingRepository.save(billing));
+        Billing savedBilling = billingRepository.save(billing);
+        publishStatusUpdated(savedBilling);
+        return billingMapper.toDto(savedBilling);
     }
 
     @Override
     public BillingResponseDto markAsPaid(UUID billingId) {
         Billing billing = findBilling(billingId);
         billing.setStatus(BillingStatus.PAID);
-        return billingMapper.toDto(billingRepository.save(billing));
+        Billing savedBilling = billingRepository.save(billing);
+        publishStatusUpdated(savedBilling);
+        return billingMapper.toDto(savedBilling);
     }
 
     private BillingResponseDto createInternal(UUID patientId, BigDecimal consultationFee,
@@ -82,7 +90,21 @@ public class BillingServiceImpl implements BillingService {
         billing.setOtherCharges(normalize(otherCharges));
         billing.setTotalFees(calculateTotal(billing));
         billing.setStatus(BillingStatus.PENDING);
-        return billingMapper.toDto(billingRepository.save(billing));
+        Billing savedBilling = billingRepository.save(billing);
+        publishStatusUpdated(savedBilling);
+        return billingMapper.toDto(savedBilling);
+    }
+
+    private void publishStatusUpdated(Billing billing) {
+        BillingStatusUpdatedEvent event = new BillingStatusUpdatedEvent(
+                UUID.randomUUID(),
+                "BILLING_STATUS_UPDATED",
+                Instant.now(),
+                billing.getBillingId(),
+                billing.getPatientId(),
+                billing.getTotalFees(),
+                billing.getStatus().name());
+        kafkaTemplate.send("billing-service-events", billing.getBillingId().toString(), event);
     }
 
     private Billing findBilling(UUID billingId) {
