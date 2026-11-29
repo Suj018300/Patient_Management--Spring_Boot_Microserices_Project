@@ -34,10 +34,12 @@ public class BillingServiceGrpcClient {
     }
 
     public BillingResponse createBillingAccount(String patientId, String name,
-                                                String email) {
+                                                String email, String branchId,
+                                                String branchName) {
 
         BillingRequest request = BillingRequest.newBuilder().setPatientId(patientId)
-                .setName(name).setEmail(email).build();
+                .setName(name).setEmail(email)
+                .setBranchId(branchId).setBranchName(branchName).build();
 
         BillingResponse response = blockingStub.createBillingAccount(request);
         log.info("Received response from billing service via GRPC: {}", response);

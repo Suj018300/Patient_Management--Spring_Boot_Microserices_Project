@@ -31,13 +31,20 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public BillingResponseDto create(UUID patientId) {
-        return createInternal(patientId, ZERO, ZERO, ZERO, ZERO);
+        return create(patientId, null, null);
+    }
+
+    @Override
+    public BillingResponseDto create(UUID patientId, UUID branchId, String branchName) {
+        return createInternal(patientId, branchId, branchName, ZERO, ZERO, ZERO, ZERO);
     }
 
     @Override
     public BillingResponseDto create(BillingRequestDto request) {
         return createInternal(
                 request.getPatientId(),
+                null,
+                null,
                 valueOrZero(request.getConsultationFee()),
                 valueOrZero(request.getRoomCharges()),
                 valueOrZero(request.getMedicineCharges()),
@@ -79,11 +86,13 @@ public class BillingServiceImpl implements BillingService {
         return billingMapper.toDto(savedBilling);
     }
 
-    private BillingResponseDto createInternal(UUID patientId, BigDecimal consultationFee,
-                                               BigDecimal roomCharges, BigDecimal medicineCharges,
-                                               BigDecimal otherCharges) {
+    private BillingResponseDto createInternal(UUID patientId, UUID branchId, String branchName,
+                                               BigDecimal consultationFee, BigDecimal roomCharges,
+                                               BigDecimal medicineCharges, BigDecimal otherCharges) {
         Billing billing = new Billing();
         billing.setPatientId(patientId);
+        billing.setBranchId(branchId);
+        billing.setBranchName(branchName);
         billing.setConsultationFee(normalize(consultationFee));
         billing.setRoomCharges(normalize(roomCharges));
         billing.setMedicineCharges(normalize(medicineCharges));

@@ -49,7 +49,12 @@ public class PatientServiceImpl implements PatientService {
         }
         Patient patient = patientMapper.toEntity(patientRequestDto);
         Patient savedPatient = patientRepository.save(patient);
-        billingServiceGrpcClient.createBillingAccount(savedPatient.getId().toString(), savedPatient.getName(), savedPatient.getEmail());
+        billingServiceGrpcClient.createBillingAccount(
+                savedPatient.getId().toString(),
+                savedPatient.getName(),
+                savedPatient.getEmail(),
+                savedPatient.getBranchId().toString(),
+                savedPatient.getBranchName());
         PatientRegisteredEvent event = new PatientRegisteredEvent(
                 UUID.randomUUID(),
                 "PATIENT_REGISTERED",

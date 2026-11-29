@@ -11,6 +11,8 @@ public class BillingMapper {
         return new BillingResponseDto(
                 billing.getBillingId(),
                 billing.getPatientId(),
+                billing.getBranchId(),
+                billing.getBranchName(),
                 billing.getConsultationFee(),
                 billing.getRoomCharges(),
                 billing.getMedicineCharges(),

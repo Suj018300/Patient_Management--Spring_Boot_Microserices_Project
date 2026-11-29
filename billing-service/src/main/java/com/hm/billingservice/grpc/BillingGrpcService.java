@@ -40,7 +40,23 @@ public class BillingGrpcService extends BillingServiceImplBase {
             return;
         }
 
-        BillingResponseDto billing = billingService.create(patientId);
+        final UUID branchId;
+        try {
+            branchId = UUID.fromString(billingRequest.getBranchId());
+        } catch (IllegalArgumentException ex) {
+            log.warn("Invalid branchId received over gRPC: '{}'", billingRequest.getBranchId());
+            responseObserver.onNext(BillingResponse.newBuilder()
+                    .setAccountId("")
+                    .setStatus("ERROR_INVALID_BRANCH_ID")
+                    .build());
+            responseObserver.onCompleted();
+            return;
+        }
+
+        BillingResponseDto billing = billingService.create(
+                patientId,
+                branchId,
+                billingRequest.getBranchName());
         BillingResponse response = BillingResponse.newBuilder()
                 .setAccountId(billing.getBillingId().toString())
                 .setStatus(billing.getStatus().name())

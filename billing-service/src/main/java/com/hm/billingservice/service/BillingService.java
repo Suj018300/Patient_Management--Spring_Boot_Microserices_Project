@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface BillingService {
     BillingResponseDto create(UUID patientId);
+    BillingResponseDto create(UUID patientId, UUID branchId, String branchName);
     BillingResponseDto create(BillingRequestDto request);
     BillingResponseDto getById(UUID billingId);
     List<BillingResponseDto> getByPatientId(UUID patientId);

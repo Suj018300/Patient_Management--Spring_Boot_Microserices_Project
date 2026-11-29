@@ -34,6 +34,12 @@ public class Billing {
     @Column(nullable = false)
     private UUID patientId;
 
+    @Column
+    private UUID branchId;
+
+    @Column
+    private String branchName;
+
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal consultationFee;
 

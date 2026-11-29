@@ -16,6 +16,8 @@ public class BillingResponseDto {
 
     private UUID billingId;
     private UUID patientId;
+    private UUID branchId;
+    private String branchName;
     private BigDecimal consultationFee;
     private BigDecimal roomCharges;
     private BigDecimal medicineCharges;
