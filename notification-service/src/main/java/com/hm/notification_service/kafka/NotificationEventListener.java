@@ -98,7 +98,7 @@ public class NotificationEventListener {
             BillingStatusUpdatedEvent event = objectMapper.treeToValue(envelope, BillingStatusUpdatedEvent.class);
             notificationService.create(
                     event.eventType(),
-                    "Billing #" + event.billingId() + " for patient " + event.patientId() + " updated to " + event.status(),
+                    "Billing #" + event.billingId() + " at " + event.branchName() + " updated to " + event.status(),
                     event.billingId(),
                     event.eventId()
             );
