@@ -33,6 +33,15 @@ public class AnalyticsEventServiceImpl implements AnalyticsEventService {
     private BillingDailyStats billingDay(UUID id,LocalDate date){return billingDaily.findById(new BillingDailyStatsId(id,date)).orElseGet(()->new BillingDailyStats(new BillingDailyStatsId(id,date)));}
 
     @Override @Transactional
+    public void branchCreated(BranchCreatedEvent event){
+        if(!markProcessed(event.eventId())) return;
+        BranchSummary summary=branches.findById(event.branchId()).orElseGet(BranchSummary::new);
+        summary.setBranchId(event.branchId());
+        summary.setBranchName(event.branchName());
+        branches.save(summary);
+    }
+
+    @Override @Transactional
     public void doctorRegistered(DoctorRegisteredEvent event){if(!markProcessed(event.eventId()))return; BranchSummary b=branch(event.branchId(),event.branchName());b.setDoctorCount(b.getDoctorCount()+1);branches.save(b);
         DoctorWorkload d=doctors.findById(event.doctorId()).orElseGet(DoctorWorkload::new);d.setDoctorId(event.doctorId());d.setDoctorName(event.name());d.setBranchId(event.branchId());doctors.save(d);}
 

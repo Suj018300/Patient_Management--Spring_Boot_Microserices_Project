@@ -13,6 +13,7 @@ import com.hm.hospital_service.service.BranchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import com.hm.hospital_service.event.BranchCreatedEvent;
 import com.hm.hospital_service.event.BranchUpdatedEvent;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,17 @@ public class BranchServiceImpl implements BranchService {
         Branch branch = new Branch();
         branch.setHospital(hospital);
         applyRequest(branch, request);
-        return branchMapper.toDto(branchRepository.save(branch));
+        Branch savedBranch = branchRepository.save(branch);
+
+        BranchCreatedEvent event = new BranchCreatedEvent(
+                UUID.randomUUID(),
+                "BRANCH_CREATED",
+                Instant.now(),
+                savedBranch.getBranchId(),
+                savedBranch.getBranchName());
+        kafkaTemplate.send("hospital-service-events", savedBranch.getBranchId().toString(), event);
+
+        return branchMapper.toDto(savedBranch);
     }
 
     @Override

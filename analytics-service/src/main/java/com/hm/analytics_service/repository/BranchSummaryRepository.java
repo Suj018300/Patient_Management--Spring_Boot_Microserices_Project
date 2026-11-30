@@ -13,4 +13,5 @@ public interface BranchSummaryRepository extends JpaRepository<BranchSummary, UU
     @Query("select coalesce(sum(b.pendingAmount),0) from BranchSummary b") java.math.BigDecimal sumPending();
     @Query("select coalesce(sum(b.doctorCount),0) from BranchSummary b") long sumDoctors();
     @Query("select coalesce(sum(b.nurseCount),0) from BranchSummary b") long sumNurses();
+    @Query("select count(b) from BranchSummary b") long countBranches();
 }

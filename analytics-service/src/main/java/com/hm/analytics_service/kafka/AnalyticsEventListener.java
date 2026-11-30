@@ -18,6 +18,7 @@ public class AnalyticsEventListener {
     public void hospital(ConsumerRecord<String,String> record) throws Exception {
         JsonNode envelope=objectMapper.readTree(record.value());JsonNode type=envelope.get("eventType");if(type==null)return;
         switch(type.asText()){
+            case "BRANCH_CREATED" -> service.branchCreated(objectMapper.treeToValue(envelope,BranchCreatedEvent.class));
             case "DOCTOR_REGISTERED" -> service.doctorRegistered(objectMapper.treeToValue(envelope,DoctorRegisteredEvent.class));
             case "NURSE_REGISTERED" -> service.nurseRegistered(objectMapper.treeToValue(envelope,NurseRegisteredEvent.class));
             case "BRANCH_UPDATED" -> service.branchUpdated(objectMapper.treeToValue(envelope,BranchUpdatedEvent.class));
