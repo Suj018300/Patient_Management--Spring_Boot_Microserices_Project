@@ -112,7 +112,9 @@ public class BillingServiceImpl implements BillingService {
                 billing.getBillingId(),
                 billing.getPatientId(),
                 billing.getTotalFees(),
-                billing.getStatus().name());
+                billing.getStatus().name(),
+                billing.getBranchId(),
+                billing.getBranchName());
         kafkaTemplate.send("billing-service-events", billing.getBillingId().toString(), event);
     }
 

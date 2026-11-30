@@ -10,6 +10,8 @@ public record PatientDischargedEvent(
         UUID patientId,
         String name,
         UUID branchId,
-        Instant dischargedAt
+        Instant dischargedAt,
+        UUID doctorId,
+        UUID nurseId
 ) {
 }

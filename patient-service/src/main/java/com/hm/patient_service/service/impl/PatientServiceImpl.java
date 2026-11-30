@@ -123,7 +123,9 @@ public class PatientServiceImpl implements PatientService {
                 dischargedPatient.getId(),
                 dischargedPatient.getName(),
                 dischargedPatient.getBranchId(),
-                dischargedPatient.getDischargedAt());
+                dischargedPatient.getDischargedAt(),
+                dischargedPatient.getDoctorId(),
+                dischargedPatient.getNurseId());
         kafkaTemplate.send("patient-service-events", dischargedPatient.getId().toString(), event);
         return patientMapper.toDto(dischargedPatient);
     }

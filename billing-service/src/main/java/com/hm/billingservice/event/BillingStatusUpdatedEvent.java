@@ -11,6 +11,8 @@ public record BillingStatusUpdatedEvent(
         UUID billingId,
         UUID patientId,
         BigDecimal totalFees,
-        String status
+        String status,
+        UUID branchId,
+        String branchName
 ) {
 }
