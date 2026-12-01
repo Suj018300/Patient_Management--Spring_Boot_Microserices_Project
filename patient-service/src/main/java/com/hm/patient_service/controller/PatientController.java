@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @RequestMapping("/patients")
 @RequiredArgsConstructor
 @Tag(name = "Patient", description = "API for managing Patients.")
+@PreAuthorize("hasAnyRole('ADMIN','STAFF')")
 public class PatientController {
 
 //    @Autowired

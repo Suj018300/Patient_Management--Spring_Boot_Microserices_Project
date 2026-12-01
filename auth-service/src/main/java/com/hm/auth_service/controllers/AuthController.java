@@ -35,6 +35,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -120,7 +121,7 @@ public class AuthController {
     };
 
     @PostMapping("/validate")
-    public ResponseEntity<String> validateToken(
+    public ResponseEntity<?> validateToken(
             @RequestBody(required = true) AccessTokenRequest body
     ) {
 
@@ -135,7 +136,11 @@ public class AuthController {
                     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token type");
                 };
 
-                return ResponseEntity.ok().build();
+                UUID userId = jwtService.getUserId(token);
+                List<String> roles = jwtService.getRoles(token) == null ? List.of() : jwtService.getRoles(token).stream()
+                        .map(role -> role.startsWith("ROLE_") ? role.substring(5) : role)
+                        .toList();
+                return ResponseEntity.ok(new ValidateResponse(userId, roles));
 
             } catch (ExpiredJwtException e) {
                 throw new  BadCredentialsException("Token expired");
@@ -143,7 +148,7 @@ public class AuthController {
             }
 
         }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Access token is missing");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -202,7 +207,14 @@ public class AuthController {
 
         HospitalRequest hospitalRequest = new HospitalRequest(request.name(), request.address(), user.getId());
         try {
-            restTemplate.postForEntity(hospitalServiceUrl + "/hospitals", hospitalRequest, Object.class);
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("X-User-Id", user.getId().toString());
+            String roles = authentication.getAuthorities().stream()
+                    .map(authority -> authority.getAuthority().replaceFirst("^ROLE_", ""))
+                    .collect(java.util.stream.Collectors.joining(","));
+            headers.set("X-User-Roles", roles);
+            restTemplate.postForEntity(hospitalServiceUrl + "/hospitals",
+                    new HttpEntity<>(hospitalRequest, headers), Object.class);
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().value() == 409) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)

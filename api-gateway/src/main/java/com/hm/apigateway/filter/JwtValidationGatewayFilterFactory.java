@@ -9,6 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import java.util.Map;
+import java.util.UUID;
+import java.util.List;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
@@ -28,8 +30,15 @@ public class JwtValidationGatewayFilterFactory extends
     @Override
     public GatewayFilter apply(Object config) {
         return (exchange, chain) -> {
+            org.springframework.web.server.ServerWebExchange sanitizedExchange = exchange.mutate()
+                    .request(request -> request.headers(headers -> {
+                        headers.remove("X-User-Id");
+                        headers.remove("X-User-Roles");
+                    }))
+                    .build();
+
             String token =
-                    exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+                    sanitizedExchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
 
             if(token == null || !token.startsWith("Bearer ")) {
                 exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
@@ -43,8 +52,20 @@ public class JwtValidationGatewayFilterFactory extends
                     .contentType(MediaType.APPLICATION_JSON)
                     .bodyValue(Map.of("accessToken", accessToken))
                     .retrieve()
-                    .toBodilessEntity()
-                    .flatMap(response -> chain.filter(exchange))
+                    .bodyToMono(ValidateResponse.class)
+                    .flatMap(identity -> {
+                        String roles = identity.roles() == null ? "" : identity.roles().stream()
+                                .map(role -> role.startsWith("ROLE_") ? role.substring(5) : role)
+                                .reduce((left, right) -> left + "," + right)
+                                .orElse("");
+                        org.springframework.web.server.ServerWebExchange trustedExchange = sanitizedExchange.mutate()
+                                .request(request -> request.headers(headers -> {
+                                    headers.set("X-User-Id", identity.userId().toString());
+                                    headers.set("X-User-Roles", roles);
+                                }))
+                                .build();
+                        return chain.filter(trustedExchange);
+                    })
                     .onErrorResume(WebClientResponseException.Forbidden.class, error -> {
                         exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
                         return exchange.getResponse().setComplete();
@@ -55,5 +76,7 @@ public class JwtValidationGatewayFilterFactory extends
                     });
         };
     }
+
+    private record ValidateResponse(UUID userId, List<String> roles) {}
 }
 
