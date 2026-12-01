@@ -56,7 +56,7 @@ The system is split into independent services:
 - Centralized routing with Spring Cloud Gateway.
 - Stateless authentication using JWT access tokens.
 - Refresh token rotation and revocation backed by database storage.
-- Role-based authorization with `ROLE_GUEST` and `ROLE_ADMIN`.
+- Role-based authorization with `ROLE_STAFF` and `ROLE_ADMIN`.
 - Google OAuth2 login support.
 - Patient CRUD APIs with request validation and exception handling.
 - Service-to-service communication using gRPC and Protocol Buffers.

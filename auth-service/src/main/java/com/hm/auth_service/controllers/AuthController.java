@@ -8,6 +8,8 @@ import com.hm.auth_service.entities.Role;
 import com.hm.auth_service.entities.User;
 import com.hm.auth_service.repositories.RefreshTokenRepository;
 import com.hm.auth_service.repositories.RoleRepository;
+import com.hm.auth_service.entities.InviteCode;
+import com.hm.auth_service.repositories.InviteCodeRepository;
 import com.hm.auth_service.repositories.UserRepository;
 import com.hm.auth_service.security.JwtService;
 import com.hm.auth_service.services.AuthService;
@@ -29,12 +31,19 @@ import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.security.SecureRandom;
 
 @RestController
 @RequestMapping("/v1")
@@ -50,6 +59,11 @@ public class AuthController {
     private final RefreshTokenRepository refreshTokenRepository;
     private final CookieService cookieService;
     private final RoleRepository roleRepository;
+    private final InviteCodeRepository inviteCodeRepository;
+    private final RestTemplate restTemplate;
+
+    @Value("${hospital.service.url:http://hospital-service:4003}")
+    private String hospitalServiceUrl;
 
 
     @PostMapping("/refresh")
@@ -132,19 +146,93 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Access token is missing");
     }
 
-    @GetMapping("/promote-to-admin/{email}")
-    public ResponseEntity<String> promoteToAdmin(@PathVariable String email) {
-
-        User user = userRepository.findByEmail(email)
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/invite-code")
+    public ResponseEntity<InviteCodeResponse> generateInviteCode(Authentication authentication) {
+        User admin = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
-        Role adminRole = roleRepository.findByName("ROLE_ADMIN")
-                .orElseThrow(() -> new RuntimeException("Admin role not found"));
+        List<InviteCode> activeCodes = inviteCodeRepository.findByActiveTrue();
+        activeCodes.forEach(code -> code.setActive(false));
+        inviteCodeRepository.saveAll(activeCodes);
 
+        String code = randomInviteCode();
+        Instant expiresAt = Instant.now().plus(7, ChronoUnit.DAYS);
+        InviteCode inviteCode = InviteCode.builder()
+                .code(code)
+                .createdByAdminId(admin.getId())
+                .expiresAt(expiresAt)
+                .active(true)
+                .build();
+        inviteCodeRepository.save(inviteCode);
+
+        return ResponseEntity.ok(new InviteCodeResponse(code, expiresAt));
+    }
+
+    @PostMapping("/join-with-code")
+    public ResponseEntity<String> joinWithCode(@RequestBody InviteCodeRequest request, Authentication authentication) {
+        if (request == null || request.code() == null || request.code().isBlank()) {
+            return ResponseEntity.badRequest().body("Invalid or expired invite code");
+        }
+
+        InviteCode inviteCode = inviteCodeRepository.findByCodeAndActiveTrue(request.code().trim())
+                .orElse(null);
+        if (inviteCode == null || inviteCode.getExpiresAt().isBefore(Instant.now())) {
+            return ResponseEntity.badRequest().body("Invalid or expired invite code");
+        }
+
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+        Role staffRole = roleRepository.findByName("ROLE_STAFF")
+                .orElseThrow(() -> new RuntimeException("ROLE_STAFF not initialized in database"));
+        user.getRoles().add(staffRole);
+        userRepository.save(user);
+        return ResponseEntity.ok("Joined with invite code successfully");
+    }
+
+    @PostMapping("/create-hospital")
+    public ResponseEntity<String> createHospital(@RequestBody CreateHospitalRequest request, Authentication authentication) {
+        if (request == null || request.name() == null || request.name().isBlank()
+                || request.address() == null || request.address().isBlank()) {
+            return ResponseEntity.badRequest().body("Hospital name and address are required");
+        }
+
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new BadCredentialsException("User not found"));
+
+        HospitalRequest hospitalRequest = new HospitalRequest(request.name(), request.address(), user.getId());
+        try {
+            restTemplate.postForEntity(hospitalServiceUrl + "/hospitals", hospitalRequest, Object.class);
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == 409) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                        .body("A hospital is already registered. Please join with an invite code instead.");
+            }
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body("Unable to create hospital: " + e.getStatusText());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body("Hospital service is unavailable");
+        }
+
+        Role adminRole = roleRepository.findByName("ROLE_ADMIN")
+                .orElseThrow(() -> new RuntimeException("ROLE_ADMIN not initialized in database"));
         user.getRoles().add(adminRole);
         userRepository.save(user);
+        return ResponseEntity.status(HttpStatus.CREATED).body("Hospital created and user assigned ROLE_ADMIN");
+    }
 
-        return ResponseEntity.ok("User promoted to admin");
+    private String randomInviteCode() {
+        String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        SecureRandom random = new SecureRandom();
+        StringBuilder code = new StringBuilder(12);
+        do {
+            code.setLength(0);
+            for (int i = 0; i < 12; i++) {
+                code.append(alphabet.charAt(random.nextInt(alphabet.length())));
+            }
+        } while (inviteCodeRepository.existsByCode(code.toString()));
+        return code.toString();
     }
 
     @PostMapping("/logout")

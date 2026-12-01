@@ -1,8 +1,9 @@
 server:
   port: 4004 # Gateway listens on port 4004
 
-jwt:
-  secret: ${AUTH_SERVICE_URL}
+auth:
+  service:
+    url: ${AUTH_SERVICE_URL:http://auth-service:4005}
 
 springdoc:
   swagger-ui:
@@ -36,6 +37,38 @@ spring:
               uri: http://patient-service:4000
               predicates:
                 - Path=/api/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
+
+            - id: hospital-service-route
+              uri: http://hospital-service:4003
+              predicates:
+                - Path=/hospitals/**,/branches/**,/doctors/**,/nurses/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
+
+            - id: billing-service-route
+              uri: http://billing-service:4001
+              predicates:
+                - Path=/billing/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
+
+            - id: analytics-service-route
+              uri: http://analytics-service:4002
+              predicates:
+                - Path=/analytics/**
+              filters:
+                - StripPrefix=1
+                - JwtValidation
+
+            - id: notification-service-route
+              uri: http://notification-service:4006
+              predicates:
+                - Path=/notifications/**
               filters:
                 - StripPrefix=1
                 - JwtValidation

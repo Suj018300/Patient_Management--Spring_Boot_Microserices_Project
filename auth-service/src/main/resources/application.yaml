@@ -27,6 +27,10 @@ spring:
             client-id: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_ID}
             client-secret: ${SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GOOGLE_CLIENT_SECRET}
 
+hospital:
+  service:
+    url: ${HOSPITAL_SERVICE_URL:http://hospital-service:4003}
+
 security:
   jwt:
     secret: ${SECURITY_JWT_SECRET}

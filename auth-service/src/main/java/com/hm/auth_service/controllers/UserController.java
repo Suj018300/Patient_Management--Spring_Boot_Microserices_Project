@@ -27,7 +27,7 @@ public class UserController {
     }
 
 
-    @PreAuthorize("hasAnyAuthority('ROLE_GUEST', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STAFF', 'ROLE_ADMIN')")
     @GetMapping("/validate")
     public ResponseEntity<String> validateToken(Authentication authentication) {
 
@@ -45,14 +45,14 @@ public class UserController {
         return ResponseEntity.ok("VALID ADMIN TOKEN");
     }
 
-    @PreAuthorize("hasAnyAuthority('ROLE_GUEST', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STAFF', 'ROLE_ADMIN')")
     @GetMapping
     public ResponseEntity<Iterable<UserDto>> getUser () {
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
 
-    @PreAuthorize("hasAnyAuthority('ROLE_GUEST', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STAFF', 'ROLE_ADMIN')")
     @GetMapping("/email/{email}")
     public ResponseEntity<UserDto> getUserByEmail(@PathVariable String email ) {
         return ResponseEntity.ok(userService.getUserByEmail(email));
@@ -68,7 +68,7 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUser(userDto, userId));
     }
 
-    @PreAuthorize("hasAnyAuthority('ROLE_GUEST', 'ROLE_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('ROLE_STAFF', 'ROLE_ADMIN')")
     @GetMapping("/{userId}")
     public ResponseEntity<UserDto> getUserId(@PathVariable String userId) {
         return ResponseEntity.ok(userService.getUserById(userId));

@@ -14,11 +14,11 @@ public class AppConstants {
             "/api/**"
     };
 
-    public static final String[] AUTH_GUEST_URLS= {
+    public static final String[] AUTH_STAFF_URLS= {
 
     };
 
     public static final String ADMIN_ROLE = "ADMIN";
-    public static final String GUEST_ROLE = "GUEST";
+    public static final String STAFF_ROLE = "STAFF";
 
 }

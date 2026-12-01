@@ -46,8 +46,9 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorizeHttpsRequests ->
                         authorizeHttpsRequests
+                                .requestMatchers("/v1/create-hospital", "/v1/join-with-code").authenticated()
                                 .requestMatchers(AppConstants.AUTH_PUBLIC_URL).permitAll()
-                                .requestMatchers(HttpMethod.GET).hasAnyRole(AppConstants.GUEST_ROLE, AppConstants.ADMIN_ROLE)
+                                .requestMatchers(HttpMethod.GET).hasAnyRole(AppConstants.STAFF_ROLE, AppConstants.ADMIN_ROLE)
                                 .requestMatchers(AppConstants.AUTH_ADMIN_URLS).hasRole(AppConstants.ADMIN_ROLE)
                                 .anyRequest().authenticated()
                 )

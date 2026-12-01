@@ -1,9 +1,7 @@
 package com.hm.auth_service.services.Impl;
 
-import com.hm.auth_service.config.AppConstants;
 import com.hm.auth_service.dtos.UserDto;
 import com.hm.auth_service.entities.Provider;
-import com.hm.auth_service.entities.Role;
 import com.hm.auth_service.entities.User;
 import com.hm.auth_service.exceptions.ResourceNotFoundException;
 import com.hm.auth_service.helpers.UserHelper;
@@ -43,9 +41,6 @@ public class UserServiceImpl implements UserService {
         }
         User user = modelMapper.map(userDto, User.class);
         user.setProvider(userDto.getProvider()!=null ? userDto.getProvider() : Provider.LOCAL);
-
-        Role role = roleRepository.findByName("ROLE_"+ AppConstants.GUEST_ROLE).orElse(null);
-        user.getRoles().add(role);
 
         User savedUser = userRepository.save(user);
         return modelMapper.map(savedUser, UserDto.class);

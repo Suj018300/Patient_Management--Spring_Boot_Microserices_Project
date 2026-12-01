@@ -6,7 +6,4 @@ public interface AuthService {
 
     UserDto registerUser (UserDto userDto);
 
-    //promote guest user to admin user role
-    String promoteToAdmin(String email);
-
 }

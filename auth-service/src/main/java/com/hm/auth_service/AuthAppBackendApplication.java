@@ -32,7 +32,7 @@ public class AuthAppBackendApplication implements CommandLineRunner {
 
 		//we will create some default user role
 		//ADMIN
-		//GUEST
+		//STAFF
 //		Role adminRole = roleRepository.findByName("ROLE_ADMIN")
 //				.orElseThrow();
 //
@@ -59,12 +59,12 @@ public class AuthAppBackendApplication implements CommandLineRunner {
 
 		});
 
-		roleRepository.findByName("ROLE_"+AppConstants.GUEST_ROLE).ifPresentOrElse(role->{
-            log.info("Guest Role Already Exists: {}", role.getName());
+		roleRepository.findByName("ROLE_"+AppConstants.STAFF_ROLE).ifPresentOrElse(role->{
+            log.info("STAFF Role Already Exists: {}", role.getName());
 		},()->{
 
 			Role role=new Role();
-			role.setName("ROLE_"+AppConstants.GUEST_ROLE);
+			role.setName("ROLE_"+AppConstants.STAFF_ROLE);
 //			role.setId(UUID.randomUUID());
 			roleRepository.save(role);
 

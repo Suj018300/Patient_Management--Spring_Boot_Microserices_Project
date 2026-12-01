@@ -5,13 +5,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import java.util.Map;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-
-import static org.springframework.http.HttpMethod.*;
 
 
 @Component
@@ -37,16 +36,12 @@ public class JwtValidationGatewayFilterFactory extends
                 return exchange.getResponse().setComplete();
             }
 
-            HttpMethod method = exchange.getRequest().getMethod();
+            String accessToken = token.substring("Bearer ".length()).trim();
 
-            String validationEndpoint =
-                    HttpMethod.GET.equals(method)
-                            ? "/users/validate"
-                            : "/users/validate-admin";
-
-            return webClient.get()
-                    .uri(validationEndpoint)
-                    .header(HttpHeaders.AUTHORIZATION, token)
+            return webClient.post()
+                    .uri("/v1/validate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(Map.of("accessToken", accessToken))
                     .retrieve()
                     .toBodilessEntity()
                     .flatMap(response -> chain.filter(exchange))
