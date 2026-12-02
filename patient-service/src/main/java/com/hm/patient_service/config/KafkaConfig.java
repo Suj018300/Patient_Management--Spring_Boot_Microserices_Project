@@ -17,7 +17,7 @@ import java.util.Map;
 public class KafkaConfig {
     @Bean
     public ProducerFactory<String, Object> producerFactory(
-            @Value("${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}") String bootstrapServers) {
+            @Value("${SPRING_KAFKA_BOOTSTRAP_SERVERS}") String bootstrapServers) {
         Map<String, Object> config = new HashMap<>();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);

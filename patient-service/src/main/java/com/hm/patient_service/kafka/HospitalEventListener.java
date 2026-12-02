@@ -19,7 +19,7 @@ public class HospitalEventListener {
 
     @KafkaListener(
             topics = "hospital-service-events",
-            groupId = "${spring.kafka.consumer.group-id:patient-service}"
+            groupId = "${spring.kafka.consumer.group-id}"
     )
     public void onHospitalEvent(ConsumerRecord<String, String> record) {
         try {

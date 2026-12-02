@@ -29,7 +29,7 @@ spring:
 
 hospital:
   service:
-    url: ${HOSPITAL_SERVICE_URL:http://hospital-service:4003}
+    url: ${HOSPITAL_SERVICE_URL}
 
 security:
   jwt:

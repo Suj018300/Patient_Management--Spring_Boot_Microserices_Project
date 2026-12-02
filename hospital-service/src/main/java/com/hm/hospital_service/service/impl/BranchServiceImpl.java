@@ -41,6 +41,7 @@ public class BranchServiceImpl implements BranchService {
         applyRequest(branch, request);
         Branch savedBranch = branchRepository.save(branch);
 
+//      Kafka Event Send - Hospital_service
         BranchCreatedEvent event = new BranchCreatedEvent(
                 UUID.randomUUID(),
                 "BRANCH_CREATED",
@@ -81,6 +82,7 @@ public class BranchServiceImpl implements BranchService {
         applyRequest(branch, request);
         Branch savedBranch = branchRepository.save(branch);
         if (!Objects.equals(oldBranchName, savedBranch.getBranchName())) {
+//          Kafka Event Send - Hospital_service
             BranchUpdatedEvent event = new BranchUpdatedEvent(
                     UUID.randomUUID(),
                     "BRANCH_UPDATED",

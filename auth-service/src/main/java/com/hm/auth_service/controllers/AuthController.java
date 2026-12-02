@@ -63,7 +63,7 @@ public class AuthController {
     private final InviteCodeRepository inviteCodeRepository;
     private final RestTemplate restTemplate;
 
-    @Value("${hospital.service.url:http://hospital-service:4003}")
+    @Value("${hospital.service.url}")
     private String hospitalServiceUrl;
 
 

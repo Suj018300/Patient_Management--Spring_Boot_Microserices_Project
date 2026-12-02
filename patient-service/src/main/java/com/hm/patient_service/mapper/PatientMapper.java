@@ -20,7 +20,8 @@ public class PatientMapper {
                 patient.getDoctorId(),
                 patient.getNurseId(),
                 patient.getAdmittedAt(),
-                patient.getDischargedAt()
+                patient.getDischargedAt(),
+                null
         );
     }
 

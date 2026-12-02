@@ -6,8 +6,10 @@ import com.hm.patient_service.entity.Patient;
 import com.hm.patient_service.exception.EmailAlreadyExistsException;
 import com.hm.patient_service.exception.PatientDoesNotExistsException;
 import com.hm.patient_service.grpc.BillingServiceGrpcClient;
+import billing.BillingResponse;
 import com.hm.patient_service.event.PatientDischargedEvent;
 import com.hm.patient_service.event.PatientRegisteredEvent;
+import io.grpc.StatusRuntimeException;
 import org.springframework.kafka.core.KafkaTemplate;
 import com.hm.patient_service.mapper.PatientMapper;
 import com.hm.patient_service.repository.PatientRepository;
@@ -49,12 +51,26 @@ public class PatientServiceImpl implements PatientService {
         }
         Patient patient = patientMapper.toEntity(patientRequestDto);
         Patient savedPatient = patientRepository.save(patient);
-        billingServiceGrpcClient.createBillingAccount(
-                savedPatient.getId().toString(),
-                savedPatient.getName(),
-                savedPatient.getEmail(),
-                savedPatient.getBranchId().toString(),
-                savedPatient.getBranchName());
+        String billingAccountMessage;
+        try {
+            BillingResponse billingResponse = billingServiceGrpcClient.createBillingAccount(
+                    savedPatient.getId().toString(),
+                    savedPatient.getName(),
+                    savedPatient.getEmail(),
+                    savedPatient.getBranchId().toString(),
+                    savedPatient.getBranchName());
+            if (billingResponse.getStatus().startsWith("ERROR")) {
+                billingAccountMessage = "Patient registered, but the billing account could not be created automatically — please create it manually.";
+            } else {
+                billingAccountMessage = savedPatient.getName()
+                        + "'s billing account is created and status is "
+                        + billingResponse.getStatus();
+            }
+        } catch (StatusRuntimeException ex) {
+            log.warn("Billing account creation failed for patient {}: {}",
+                    savedPatient.getId(), ex.getMessage(), ex);
+            billingAccountMessage = "Patient registered, but the billing account could not be created automatically — please create it manually.";
+        }
         PatientRegisteredEvent event = new PatientRegisteredEvent(
                 UUID.randomUUID(),
                 "PATIENT_REGISTERED",
@@ -66,7 +82,9 @@ public class PatientServiceImpl implements PatientService {
                 savedPatient.getDoctorId(),
                 savedPatient.getNurseId());
         kafkaTemplate.send("patient-service-events", savedPatient.getId().toString(), event);
-        return  patientMapper.toDto(savedPatient);
+        PatientResponseDto response = patientMapper.toDto(savedPatient);
+        response.setBillingAccountMessage(billingAccountMessage);
+        return response;
     }
 
     @Override
@@ -137,4 +155,3 @@ public class PatientServiceImpl implements PatientService {
 
 
 }
-

@@ -24,4 +24,5 @@ public class PatientResponseDto {
     private UUID nurseId;
     private Instant admittedAt;
     private Instant dischargedAt;
+    private String billingAccountMessage;
 }

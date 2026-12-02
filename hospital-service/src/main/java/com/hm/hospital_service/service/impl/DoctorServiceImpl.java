@@ -38,6 +38,7 @@ public class DoctorServiceImpl implements DoctorService {
         applyRequest(doctor, request);
         Doctor savedDoctor = doctorRepository.save(doctor);
         DoctorRegisteredEvent event = new DoctorRegisteredEvent(
+//                Kafka Event Send - Hospital_service
                 UUID.randomUUID(),
                 "DOCTOR_REGISTERED",
                 Instant.now(),
