@@ -155,6 +155,10 @@ Kafka:
 
 ## Running Locally
 
+### Frontend
+
+Copy the project-root `.env.example` to `frontend/.env.local`, then set `VITE_API_BASE_URL` to the API Gateway URL. Do not commit `frontend/.env.local` or other real environment files. See `frontend/README.md` for frontend commands.
+
 ### Prerequisites
 
 - Java 21
