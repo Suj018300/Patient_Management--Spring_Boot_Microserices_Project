@@ -1,2 +1,4 @@
 .idea
 prompt-to-generate.md
+infra/.env
+Patient Management.postman_collection.json

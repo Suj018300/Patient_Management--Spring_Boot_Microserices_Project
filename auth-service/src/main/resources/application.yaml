@@ -1,6 +1,20 @@
 server:
   port: 4005
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+    health:
+      show-details: always
+  zipking:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans
+  tracing:
+    sampling:
+      probability: 1.0
+
 spring:
   application:
     name:

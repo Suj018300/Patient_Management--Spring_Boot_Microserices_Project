@@ -1,0 +1,325 @@
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Hospital Management Platform — full LocalStack
+# 7 Spring Boot services, 6 Postgres databases (one per service), Kafka,
+# Redis, and the frontend.
+#
+# Networking:
+#   - "internal": every service, every DB, Kafka and Redis. Internal-only
+#     traffic (service <-> DB, service <-> Kafka, service <-> Redis,
+#     patient-service <-> billing-service gRPC) never needs a host port.
+#   - "observability-net": EXTERNAL network, created once by hand before
+#     bringing this stack up:
+#         docker network create observability-net
+#     Only the 7 Spring services join it, so they can reach the
+#     already-running, separately-managed Zipkin container by name
+#     (zipkin:9411). Databases, Kafka, Redis and the frontend do not join
+#     it — they have nothing to trace.
+#
+# Host ports:
+#   - The 7 services are published on 127.0.0.1 only (loopback), so
+#     Prometheus, Jenkins smoke tests, and your own curl/Postman can reach
+#     them directly — but nothing on your LAN can.
+#   - Databases, Kafka, and Redis publish NO host ports at all — nothing
+#     outside this network needs to reach them directly.
+#   - The frontend publishes normally, since it's the actual UI a browser
+#     needs to load.
+# ---------------------------------------------------------------------------
+
+networks:
+  internal:
+    driver: bridge
+  observability-net:
+    external: true
+
+volumes:
+  hospital-db-data:
+  patient-db-data:
+  billing-db-data:
+  analytics-db-data:
+  notification-db-data:
+  auth-db-data:
+  kafka-data:
+
+services:
+
+  # ---------------------------------------------------------------------
+  # Infrastructure: Kafka, Redis
+  # ---------------------------------------------------------------------
+
+  kafka:
+    image: bitnami/kafka:3.7
+    container_name: kafka
+    networks: [internal]
+    environment:
+      KAFKA_CFG_NODE_ID: "1"
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+    volumes:
+      - kafka-data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions.sh --bootstrap-server localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------
+  # Databases — one Postgres instance per service, named volumes, no
+  # host ports published.
+  # ---------------------------------------------------------------------
+
+  hospital-service-db:
+    image: postgres:16-alpine
+    container_name: hospital-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${HOSPITAL_DB_NAME}
+      POSTGRES_USER: ${HOSPITAL_DB_USER}
+      POSTGRES_PASSWORD: ${HOSPITAL_DB_PASSWORD}
+    volumes:
+      - hospital-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HOSPITAL_DB_USER} -d ${HOSPITAL_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  patient-service-db:
+    image: postgres:16-alpine
+    container_name: patient-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${PATIENT_DB_NAME}
+      POSTGRES_USER: ${PATIENT_DB_USER}
+      POSTGRES_PASSWORD: ${PATIENT_DB_PASSWORD}
+    volumes:
+      - patient-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PATIENT_DB_USER} -d ${PATIENT_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  billing-service-db:
+    image: postgres:16-alpine
+    container_name: billing-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${BILLING_DB_NAME}
+      POSTGRES_USER: ${BILLING_DB_USER}
+      POSTGRES_PASSWORD: ${BILLING_DB_PASSWORD}
+    volumes:
+      - billing-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BILLING_DB_USER} -d ${BILLING_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  analytics-service-db:
+    image: postgres:16-alpine
+    container_name: analytics-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${ANALYTICS_DB_NAME}
+      POSTGRES_USER: ${ANALYTICS_DB_USER}
+      POSTGRES_PASSWORD: ${ANALYTICS_DB_PASSWORD}
+    volumes:
+      - analytics-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ANALYTICS_DB_USER} -d ${ANALYTICS_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  notification-service-db:
+    image: postgres:16-alpine
+    container_name: notification-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${NOTIFICATION_DB_NAME}
+      POSTGRES_USER: ${NOTIFICATION_DB_USER}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${NOTIFICATION_DB_USER} -d ${NOTIFICATION_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  auth-service-db:
+    image: postgres:16-alpine
+    container_name: auth-service-db
+    networks: [internal]
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME}
+      POSTGRES_USER: ${AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_DB_USER} -d ${AUTH_DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------
+  # Application services
+  # ---------------------------------------------------------------------
+
+  hospital-service:
+    build: ./hospital-service
+    container_name: hospital-service
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4003:4003"]
+    depends_on:
+      hospital-service-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://hospital-service-db:5432/${HOSPITAL_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${HOSPITAL_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${HOSPITAL_DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  patient-service:
+    build: ./patient-service
+    container_name: patient-service
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      patient-service-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      billing-service: { condition: service_started }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://patient-service-db:5432/${PATIENT_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${PATIENT_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${PATIENT_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: patient-service
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      BILLING_SERVICE_ADDRESS: billing-service
+      BILLING_SERVICE_GRPC_PORT: "9001"
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  billing-service:
+    build: ./billing-service
+    container_name: billing-service
+    networks: [internal, observability-net]
+    ports:
+      - "127.0.0.1:4001:4001"
+      - "127.0.0.1:9001:9001"   # gRPC — loopback only, for your own testing
+    depends_on:
+      billing-service-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://billing-service-db:5432/${BILLING_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${BILLING_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${BILLING_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: billing-service
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  analytics-service:
+    build: ./analytics-service
+    container_name: analytics-service
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4002:4002"]
+    depends_on:
+      analytics-service-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://analytics-service-db:5432/${ANALYTICS_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${ANALYTICS_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${ANALYTICS_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: analytics-service
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  notification-service:
+    build: ./notification-service
+    container_name: notification-service
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4006:4006"]
+    depends_on:
+      notification-service-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-service-db:5432/${NOTIFICATION_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${NOTIFICATION_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: notification-service
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4005:4005"]
+    depends_on:
+      auth-service-db: { condition: service_healthy }
+      hospital-service: { condition: service_started }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-service-db:5432/${AUTH_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${AUTH_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${AUTH_DB_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SECURITY_JWT_SECRET: ${SECURITY_JWT_SECRET}
+      SECURITY_JWT_ISSUER: ${SECURITY_JWT_ISSUER}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      HOSPITAL_SERVICE_URL: http://hospital-service:4003
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    networks: [internal, observability-net]
+    ports: ["127.0.0.1:4004:4004"]
+    depends_on:
+      auth-service: { condition: service_started }
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:4005
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+
+  # ---------------------------------------------------------------------
+  # Frontend
+  # ---------------------------------------------------------------------
+
+  frontend:
+    build:
+      context: ./frontend          # adjust if your folder name differs
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    container_name: frontend
+    networks: [internal]
+    ports: ["5173:80"]
+    depends_on:
+      api-gateway: { condition: service_started }

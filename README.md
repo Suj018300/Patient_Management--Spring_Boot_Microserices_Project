@@ -25,7 +25,7 @@ A backend-focused Java Spring Boot microservices project for patient management,
 
 ## Architecture
 
-![Microservices Architecture](Image/architecture.jpg)
+![Microservices Architecture](image/architecture.jpg)
 
 
 The system is split into independent services:

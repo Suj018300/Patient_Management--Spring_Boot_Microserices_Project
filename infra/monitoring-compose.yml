@@ -1,0 +1,116 @@
+version: "3.9"
+
+# Exporters that translate things with no native Prometheus endpoint into
+# one. Run alongside docker-compose.yml, on the SAME network ("hm-internal",
+# created there) so these can reach the databases/Kafka/Redis by name.
+#
+# Prometheus itself runs natively on your host (not in Docker), so every
+# exporter here needs a host port — bound to 127.0.0.1 only. Bring the main
+# stack up first (docker compose -f docker-compose.yml up -d), then this
+# file: docker compose -f monitoring-compose.yml up -d
+#
+# Run this from the same directory as the main .env — these exporters reuse
+# the same DB credentials already defined there.
+
+networks:
+  hm-internal:
+    external: true
+
+services:
+
+  postgres-exporter-hospital:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-hospital
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9188:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${HOSPITAL_DB_USER}:${HOSPITAL_DB_PASSWORD}@hospital-service-db:5432/${HOSPITAL_DB_NAME}?sslmode=disable"
+
+  postgres-exporter-patient:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-patient
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9189:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${PATIENT_DB_USER}:${PATIENT_DB_PASSWORD}@patient-service-db:5432/${PATIENT_DB_NAME}?sslmode=disable"
+
+  postgres-exporter-billing:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-billing
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9190:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${BILLING_DB_USER}:${BILLING_DB_PASSWORD}@billing-service-db:5432/${BILLING_DB_NAME}?sslmode=disable"
+
+  postgres-exporter-analytics:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-analytics
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9191:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${ANALYTICS_DB_USER}:${ANALYTICS_DB_PASSWORD}@analytics-service-db:5432/${ANALYTICS_DB_NAME}?sslmode=disable"
+
+  postgres-exporter-notification:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-notification
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9192:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${NOTIFICATION_DB_USER}:${NOTIFICATION_DB_PASSWORD}@notification-service-db:5432/${NOTIFICATION_DB_NAME}?sslmode=disable"
+
+  postgres-exporter-auth:
+    image: prometheuscommunity/postgres-exporter:latest
+    container_name: postgres-exporter-auth
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9193:9187"]
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${AUTH_DB_USER}:${AUTH_DB_PASSWORD}@auth-service-db:5432/${AUTH_DB_NAME}?sslmode=disable"
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: redis-exporter
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9121:9121"]
+    environment:
+      REDIS_ADDR: "redis://redis:6379"
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:latest
+    container_name: kafka-exporter
+    networks: [hm-internal]
+    ports: ["127.0.0.1:9308:9308"]
+    command: ["--kafka.server=kafka:9092"]
+
+  # ---------------------------------------------------------------------
+  # Host- and container-level monitoring for THIS machine — separate from
+  # the MyTicketApp exporters, which are tunneled from EC2 and listen on
+  # different ports (9100, 8085). These are genuinely local.
+  # ---------------------------------------------------------------------
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    container_name: node-exporter-local
+    network_mode: host   # required for accurate host-level metrics
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--web.listen-address=:9101"   # avoids clashing with the 9100 SSH-tunneled MyTicketApp target
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor-local
+    networks: [hm-internal]
+    ports: ["127.0.0.1:8087:8080"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    privileged: true
