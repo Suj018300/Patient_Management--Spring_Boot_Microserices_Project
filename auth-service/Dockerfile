@@ -8,7 +8,7 @@ RUN mvn dependency:go-offline -B
 
 COPY src ./src
 
-RUN mvn clean package -DskipTests    # skip during image build
+RUN mvn clean package -DskipTests
 
 FROM maven:3.9.9-eclipse-temurin-21 AS tester
 WORKDIR /app
