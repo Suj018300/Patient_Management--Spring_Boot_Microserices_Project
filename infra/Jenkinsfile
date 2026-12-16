@@ -1,0 +1,220 @@
+// Hospital Management Platform — CI/CD pipeline
+//
+// Written as a scripted pipeline (not declarative) because dynamic,
+// per-affected-service stages are what's needed here, and scripted syntax
+// handles a loop of stage() calls far more naturally than declarative's
+// static stage structure.
+//
+// Job configuration note (not in this file): point this job's SCM at the
+// "hm" branch specifically — a plain (non-multibranch) Pipeline job's
+// branch is set in its own Git SCM config, not in code here.
+
+def SERVICES = [
+    'hospital-service',
+    'patient-service',
+    'billing-service',
+    'analytics-service',
+    'notification-service',
+    'auth-service',
+    'api-gateway'
+]
+
+def SERVICE_PORTS = [
+    'hospital-service'    : 4003,
+    'patient-service'     : 4000,
+    'billing-service'     : 4001,
+    'analytics-service'   : 4002,
+    'notification-service': 4006,
+    'auth-service'        : 4005,
+    'api-gateway'         : 4004
+]
+
+def affectedServices = []
+def anyFailed = false
+
+node {
+    // Reuse the Maven/JDK tool installations already configured in Jenkins
+    // from the MyTicketApp setup.
+    def mvnHome = tool 'Maven3'
+    def jdkHome = tool 'JDK21'
+    env.PATH = "${jdkHome}/bin:${mvnHome}/bin:${env.PATH}"
+    env.JAVA_HOME = jdkHome
+
+    stage('Checkout') {
+        checkout scm
+    }
+
+    stage('Detect changed services') {
+        // The Jenkins Git plugin sets this automatically when the job has
+        // at least one prior successful build. On a first run, or right
+        // after a run that failed (so there's no new "successful" commit
+        // to diff from), this is empty — build everything in that case,
+        // rather than silently building nothing.
+        def baseCommit = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
+
+        if (!baseCommit) {
+            echo "No previous successful build found — building every service."
+            affectedServices = SERVICES.clone()
+        } else {
+            def changedFiles = sh(
+                script: "git diff --name-only ${baseCommit} HEAD",
+                returnStdout: true
+            ).trim().split('\n') as List
+
+            def changedSet = [] as Set
+
+            changedFiles.each { path ->
+                SERVICES.each { svc ->
+                    if (path.startsWith("${svc}/")) {
+                        changedSet << svc
+                    }
+                }
+                // Shared-proto special case: both copies of
+                // billing_service.proto must stay in sync, so a change to
+                // either one affects both sides of the gRPC contract.
+                if (path.endsWith('billing_service.proto')) {
+                    changedSet << 'patient-service'
+                    changedSet << 'billing-service'
+                }
+                // A Jenkinsfile change is itself a reason to prove the
+                // whole pipeline still works, end to end.
+                if (path == 'Jenkinsfile') {
+                    changedSet.addAll(SERVICES)
+                }
+            }
+
+            affectedServices = changedSet.toList()
+        }
+
+        if (affectedServices.isEmpty()) {
+            echo "No service directories affected by this push — nothing to build or deploy."
+        } else {
+            echo "Affected services: ${affectedServices.join(', ')}"
+        }
+    }
+
+    // One service at a time, in full: Validate -> Compile -> Unit Test ->
+    // Coverage -> Sonar Analysis -> Quality Gate -> Package. If one fails,
+    // remaining services still run (for full feedback in one build), but
+    // deploy is skipped for everyone — all-or-nothing, decided earlier.
+    affectedServices.each { svc ->
+        if (anyFailed) {
+            echo "Skipping ${svc} — an earlier service in this run already failed, and deploy will be skipped regardless."
+            return
+        }
+
+        try {
+            dir(svc) {
+                stage("${svc} · Validate") {
+                    sh 'mvn validate'
+                }
+                stage("${svc} · Compile") {
+                    sh 'mvn compile'
+                }
+                stage("${svc} · Unit Test") {
+                    sh 'mvn test'
+                }
+                stage("${svc} · Coverage") {
+                    sh 'mvn jacoco:report'
+                }
+                stage("${svc} · Sonar Analysis") {
+                    withSonarQubeEnv('LocalSonar') {
+                        sh "mvn sonar:sonar -Dsonar.projectKey=hm-${svc}"
+                    }
+                }
+                stage("${svc} · Quality Gate") {
+                    // Blocks here until SonarQube's webhook calls back with
+                    // a verdict (see SonarQube admin config — this step
+                    // hangs until timeout without that webhook configured).
+                    // Default gate, unchanged, permanently blocking.
+                    timeout(time: 10, unit: 'MINUTES') {
+                        waitForQualityGate abortPipeline: true
+                    }
+                }
+                stage("${svc} · Package") {
+                    sh 'mvn package -DskipTests'
+                }
+            }
+        } catch (err) {
+            echo "${svc} failed: ${err}"
+            anyFailed = true
+            currentBuild.result = 'FAILURE'
+        }
+    }
+
+    if (affectedServices.isEmpty()) {
+        return
+    }
+
+    if (anyFailed) {
+        stage('Deploy') {
+            echo "Skipping deploy — at least one affected service failed its pipeline. All-or-nothing policy: nothing redeploys this run, not even services that passed."
+        }
+        error("One or more services failed — see earlier stages for which one(s). Deploy skipped.")
+    }
+
+    stage('Deploy') {
+        withCredentials([
+            string(credentialsId: 'hm-hospital-db-password',    variable: 'HOSPITAL_DB_PASSWORD'),
+            string(credentialsId: 'hm-patient-db-password',     variable: 'PATIENT_DB_PASSWORD'),
+            string(credentialsId: 'hm-billing-db-password',     variable: 'BILLING_DB_PASSWORD'),
+            string(credentialsId: 'hm-analytics-db-password',   variable: 'ANALYTICS_DB_PASSWORD'),
+            string(credentialsId: 'hm-notification-db-password',variable: 'NOTIFICATION_DB_PASSWORD'),
+            string(credentialsId: 'hm-auth-db-password',        variable: 'AUTH_DB_PASSWORD'),
+            string(credentialsId: 'hm-jwt-secret',               variable: 'SECURITY_JWT_SECRET'),
+            string(credentialsId: 'hm-google-client-id',         variable: 'GOOGLE_CLIENT_ID'),
+            string(credentialsId: 'hm-google-client-secret',     variable: 'GOOGLE_CLIENT_SECRET')
+        ]) {
+            // Written fresh every deploy from Jenkins' own Credentials
+            // store — never committed, never persisted outside this run.
+            sh '''
+                cat > .env <<EOF
+                HOSPITAL_DB_NAME=hospital_db
+                HOSPITAL_DB_USER=hospital_user
+                HOSPITAL_DB_PASSWORD=${HOSPITAL_DB_PASSWORD}
+                PATIENT_DB_NAME=patient_db
+                PATIENT_DB_USER=patient_user
+                PATIENT_DB_PASSWORD=${PATIENT_DB_PASSWORD}
+                BILLING_DB_NAME=billing_db
+                BILLING_DB_USER=billing_user
+                BILLING_DB_PASSWORD=${BILLING_DB_PASSWORD}
+                ANALYTICS_DB_NAME=analytics_db
+                ANALYTICS_DB_USER=analytics_user
+                ANALYTICS_DB_PASSWORD=${ANALYTICS_DB_PASSWORD}
+                NOTIFICATION_DB_NAME=notification_db
+                NOTIFICATION_DB_USER=notification_user
+                NOTIFICATION_DB_PASSWORD=${NOTIFICATION_DB_PASSWORD}
+                AUTH_DB_NAME=auth_db
+                AUTH_DB_USER=auth_user
+                AUTH_DB_PASSWORD=${AUTH_DB_PASSWORD}
+                SECURITY_JWT_SECRET=${SECURITY_JWT_SECRET}
+                SECURITY_JWT_ISSUER=hospital-management-platform
+                GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+                GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+                VITE_API_BASE_URL=http://localhost:4004
+                EOF
+            '''
+
+            def serviceArgs = affectedServices.join(' ')
+            sh "docker compose -p hospital-mgmt up -d --build --wait ${serviceArgs}"
+        }
+    }
+
+    stage('Smoke Test') {
+        affectedServices.each { svc ->
+            def port = SERVICE_PORTS[svc]
+            sh "curl --fail --max-time 10 http://127.0.0.1:${port}/actuator/health"
+        }
+
+        // Confirms the Gateway and its JWT-validation filter are alive —
+        // an unauthenticated call to a protected route should bounce with
+        // 401, not succeed and not connection-refuse.
+        sh '''
+            status=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4004/patients)
+            if [ "$status" != "401" ]; then
+                echo "Expected 401 from the gateway on an unauthenticated protected route, got $status instead."
+                exit 1
+            fi
+        '''
+    }
+}

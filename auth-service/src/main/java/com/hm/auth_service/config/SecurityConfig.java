@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorizeHttpsRequests ->
                         authorizeHttpsRequests
+                                .requestMatchers("/actuator/prometheus", "/actuator/health").permitAll()
                                 .requestMatchers("/v1/create-hospital", "/v1/join-with-code").authenticated()
                                 .requestMatchers(AppConstants.AUTH_PUBLIC_URL).permitAll()
                                 .requestMatchers(HttpMethod.GET).hasAnyRole(AppConstants.STAFF_ROLE, AppConstants.ADMIN_ROLE)

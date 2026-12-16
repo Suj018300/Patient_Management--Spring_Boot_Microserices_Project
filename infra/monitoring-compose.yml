@@ -20,7 +20,7 @@ services:
 
   postgres-exporter-hospital:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-hospital
+    container_name: postgres-hospital
     networks: [hm-internal]
     ports: ["127.0.0.1:9188:9187"]
     environment:
@@ -28,7 +28,7 @@ services:
 
   postgres-exporter-patient:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-patient
+    container_name: postgres-patient
     networks: [hm-internal]
     ports: ["127.0.0.1:9189:9187"]
     environment:
@@ -36,7 +36,7 @@ services:
 
   postgres-exporter-billing:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-billing
+    container_name: postgres-billing
     networks: [hm-internal]
     ports: ["127.0.0.1:9190:9187"]
     environment:
@@ -44,7 +44,7 @@ services:
 
   postgres-exporter-analytics:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-analytics
+    container_name: postgres-analytics
     networks: [hm-internal]
     ports: ["127.0.0.1:9191:9187"]
     environment:
@@ -52,7 +52,7 @@ services:
 
   postgres-exporter-notification:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-notification
+    container_name: postgres-notification
     networks: [hm-internal]
     ports: ["127.0.0.1:9192:9187"]
     environment:
@@ -60,7 +60,7 @@ services:
 
   postgres-exporter-auth:
     image: prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter-auth
+    container_name: postgres-auth
     networks: [hm-internal]
     ports: ["127.0.0.1:9193:9187"]
     environment:
@@ -68,7 +68,7 @@ services:
 
   redis-exporter:
     image: oliver006/redis_exporter:latest
-    container_name: redis-exporter
+    container_name: redis
     networks: [hm-internal]
     ports: ["127.0.0.1:9121:9121"]
     environment:
@@ -76,7 +76,7 @@ services:
 
   kafka-exporter:
     image: danielqsj/kafka-exporter:latest
-    container_name: kafka-exporter
+    container_name: kafka
     networks: [hm-internal]
     ports: ["127.0.0.1:9308:9308"]
     command: ["--kafka.server=kafka:9092"]

@@ -19,7 +19,11 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .authorizeHttpRequests(
+                        auth -> auth.
+                                anyRequest().authenticated()
+                                .requestMatchers("/actuator/prometheus", "/actuator/health").permitAll()
+                )
                 .addFilterBefore(headerTrustFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

@@ -44,9 +44,7 @@ volumes:
 
 services:
 
-  # ---------------------------------------------------------------------
   # Infrastructure: Kafka, Redis
-  # ---------------------------------------------------------------------
 
   kafka:
     image: bitnami/kafka:3.7
@@ -79,10 +77,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # ---------------------------------------------------------------------
-  # Databases — one Postgres instance per service, named volumes, no
-  # host ports published.
-  # ---------------------------------------------------------------------
+  # Databases
 
   hospital-service-db:
     image: postgres:16-alpine
@@ -180,12 +175,10 @@ services:
       timeout: 5s
       retries: 5
 
-  # ---------------------------------------------------------------------
   # Application services
-  # ---------------------------------------------------------------------
 
   hospital-service:
-    build: ./hospital-service
+    build: ../hospital-service
     container_name: hospital-service
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4003:4003"]
@@ -203,7 +196,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   patient-service:
-    build: ./patient-service
+    build: ../patient-service
     container_name: patient-service
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4000:4000"]
@@ -226,7 +219,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   billing-service:
-    build: ./billing-service
+    build: ../billing-service
     container_name: billing-service
     networks: [internal, observability-net]
     ports:
@@ -245,7 +238,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   analytics-service:
-    build: ./analytics-service
+    build: ../analytics-service
     container_name: analytics-service
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4002:4002"]
@@ -262,7 +255,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   notification-service:
-    build: ./notification-service
+    build: ../notification-service
     container_name: notification-service
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4006:4006"]
@@ -279,7 +272,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   auth-service:
-    build: ./auth-service
+    build: ../auth-service
     container_name: auth-service
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4005:4005"]
@@ -299,7 +292,7 @@ services:
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
   api-gateway:
-    build: ./api-gateway
+    build: ../api-gateway
     container_name: api-gateway
     networks: [internal, observability-net]
     ports: ["127.0.0.1:4004:4004"]
@@ -309,13 +302,11 @@ services:
       AUTH_SERVICE_URL: http://auth-service:4005
       MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
 
-  # ---------------------------------------------------------------------
   # Frontend
-  # ---------------------------------------------------------------------
 
   frontend:
     build:
-      context: ./frontend          # adjust if your folder name differs
+      context: ../frontend
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL}
     container_name: frontend
